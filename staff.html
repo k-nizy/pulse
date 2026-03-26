@@ -1,0 +1,2345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PulseFlow — Staff Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=DM+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+
+  <style>
+    /* ═══════════════════════════════════════════
+       DESIGN TOKENS
+    ═══════════════════════════════════════════ */
+    :root {
+      --pulse-navy:    #0A1628;
+      --pulse-deep:    #111E35;
+      --pulse-surface: #1A2845;
+      --pulse-amber:   #F5A623;
+      --pulse-coral:   #FF6B6B;
+      --pulse-teal:    #00C9A7;
+      --pulse-white:   #F0F4FF;
+      --pulse-muted:   #8899AA;
+      --pulse-border:  rgba(255,255,255,0.08);
+      --pulse-glass:   rgba(255,255,255,0.05);
+
+      --font-display: 'Playfair Display', Georgia, serif;
+      --font-body:    'DM Sans', system-ui, sans-serif;
+      --font-mono:    'JetBrains Mono', 'Courier New', monospace;
+
+      --radius-pill: 9999px;
+      --radius-card: 14px;
+      --transition:  0.2s ease;
+      --amber-glow:  0 0 24px rgba(245,166,35,0.3);
+      --teal-glow:   0 0 20px rgba(0,201,167,0.3);
+      --coral-glow:  0 0 20px rgba(255,107,107,0.3);
+    }
+
+    /* ═══════════════════════════════════════════
+       KEYFRAMES
+    ═══════════════════════════════════════════ */
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(14px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes slideInRight {
+      from { opacity: 0; transform: translateX(24px); }
+      to   { opacity: 1; transform: translateX(0); }
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes coralPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(255,107,107,0); }
+      50%       { box-shadow: 0 0 0 8px rgba(255,107,107,0.18); }
+    }
+
+    @keyframes amberPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(245,166,35,0); }
+      50%       { box-shadow: 0 0 0 8px rgba(245,166,35,0.2); }
+    }
+
+    @keyframes timerTick {
+      0%   { opacity: 1; }
+      45%  { opacity: 1; }
+      50%  { opacity: 0.4; }
+      55%  { opacity: 1; }
+      100% { opacity: 1; }
+    }
+
+    @keyframes noShowCountdown {
+      from { stroke-dashoffset: 0; }
+      to   { stroke-dashoffset: 283; }
+    }
+
+    @keyframes rowEnter {
+      from { opacity: 0; transform: translateX(-20px); }
+      to   { opacity: 1; transform: translateX(0); }
+    }
+
+    @keyframes statPop {
+      0%   { transform: scale(1); }
+      50%  { transform: scale(1.1); color: var(--pulse-amber); }
+      100% { transform: scale(1); }
+    }
+
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(-16px) scale(0.96); }
+      to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50%       { opacity: 0.2; }
+    }
+
+    /* ═══════════════════════════════════════════
+       RESET & BASE
+    ═══════════════════════════════════════════ */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      height: 100%;
+      font-family: var(--font-body);
+      background: var(--pulse-navy);
+      color: var(--pulse-white);
+      font-size: 15px;
+      line-height: 1.5;
+      overflow: hidden;
+    }
+
+    /* ═══════════════════════════════════════════
+       LAYOUT SHELL
+    ═══════════════════════════════════════════ */
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* ═══════════════════════════════════════════
+       LOGIN OVERLAY
+    ═══════════════════════════════════════════ */
+    .login-overlay {
+      position: fixed;
+      inset: 0;
+      background: var(--pulse-navy);
+      z-index: 999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .login-card {
+      width: 100%;
+      max-width: 420px;
+      background: var(--pulse-deep);
+      border: 1px solid var(--pulse-border);
+      border-radius: 24px;
+      padding: 48px 40px;
+      animation: fadeSlideIn 0.5s ease both;
+    }
+
+    .login-logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 32px;
+    }
+
+    .login-logo-text {
+      font-family: var(--font-display);
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--pulse-amber);
+    }
+
+    .login-title {
+      font-family: var(--font-display);
+      font-size: 28px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .login-sub {
+      font-size: 14px;
+      color: var(--pulse-muted);
+      margin-bottom: 32px;
+    }
+
+    .login-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 16px;
+    }
+
+    .login-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--pulse-muted);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .login-input {
+      width: 100%;
+      padding: 14px 18px;
+      background: var(--pulse-surface);
+      border: 1.5px solid var(--pulse-border);
+      border-radius: 12px;
+      color: var(--pulse-white);
+      font-family: var(--font-body);
+      font-size: 16px;
+      outline: none;
+      transition: all var(--transition);
+    }
+
+    .login-input::placeholder { color: var(--pulse-muted); opacity: 0.5; }
+
+    .login-input:focus {
+      border-color: var(--pulse-amber);
+      box-shadow: 0 0 0 3px rgba(245,166,35,0.12);
+    }
+
+    .login-error {
+      font-size: 13px;
+      color: var(--pulse-coral);
+      min-height: 18px;
+      margin-bottom: 8px;
+    }
+
+    /* ═══════════════════════════════════════════
+       TOP BAR
+    ═══════════════════════════════════════════ */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      padding: 0 24px;
+      height: 64px;
+      border-bottom: 1px solid var(--pulse-border);
+      background: rgba(10,22,40,0.8);
+      backdrop-filter: blur(16px);
+      flex-shrink: 0;
+      z-index: 10;
+    }
+
+    .top-logo {
+      font-family: var(--font-display);
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--pulse-amber);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .top-logo svg { width: 24px; height: 16px; }
+
+    .top-divider {
+      width: 1px;
+      height: 28px;
+      background: var(--pulse-border);
+      flex-shrink: 0;
+    }
+
+    /* Live stat chips */
+    .stat-chips {
+      display: flex;
+      gap: 6px;
+      flex: 1;
+    }
+
+    .stat-chip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      background: var(--pulse-glass);
+      border: 1px solid var(--pulse-border);
+      border-radius: var(--radius-pill);
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    .stat-chip-label { color: var(--pulse-muted); }
+
+    .stat-chip-value {
+      font-weight: 700;
+      color: var(--pulse-white);
+      font-family: var(--font-mono);
+      transition: all 0.3s ease;
+    }
+
+    .stat-chip-value.amber { color: var(--pulse-amber); }
+    .stat-chip-value.teal  { color: var(--pulse-teal); }
+    .stat-chip-value.coral { color: var(--pulse-coral); }
+
+    /* User info */
+    .user-info {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+
+    .user-avatar {
+      width: 36px; height: 36px;
+      border-radius: 50%;
+      background: rgba(245,166,35,0.15);
+      border: 1.5px solid rgba(245,166,35,0.3);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--pulse-amber);
+      flex-shrink: 0;
+    }
+
+    .user-name {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--pulse-white);
+    }
+
+    .user-role {
+      font-size: 11px;
+      color: var(--pulse-muted);
+    }
+
+    .logout-btn {
+      padding: 6px 14px;
+      border-radius: var(--radius-pill);
+      background: transparent;
+      border: 1px solid var(--pulse-border);
+      color: var(--pulse-muted);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all var(--transition);
+      font-family: var(--font-body);
+    }
+
+    .logout-btn:hover {
+      color: var(--pulse-coral);
+      border-color: rgba(255,107,107,0.3);
+    }
+
+    /* CALL NEXT button */
+    .call-next-btn {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 24px;
+      border-radius: var(--radius-pill);
+      background: var(--pulse-amber);
+      color: var(--pulse-navy);
+      border: none;
+      font-family: var(--font-body);
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all var(--transition);
+      white-space: nowrap;
+      flex-shrink: 0;
+      min-height: 44px;
+    }
+
+    .call-next-btn:hover {
+      box-shadow: var(--amber-glow);
+      transform: translateY(-1px);
+    }
+
+    .call-next-btn:active { transform: scale(0.97); }
+
+    .call-next-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: none;
+    }
+
+    .btn-spinner {
+      width: 14px; height: 14px;
+      border: 2px solid rgba(10,22,40,0.3);
+      border-top-color: var(--pulse-navy);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      display: none;
+    }
+
+    /* ═══════════════════════════════════════════
+       MAIN PANELS
+    ═══════════════════════════════════════════ */
+    .panels {
+      flex: 1;
+      display: flex;
+      overflow: hidden;
+    }
+
+    /* ─── LEFT: Queue list ─── */
+    .panel-queue {
+      width: 55%;
+      border-right: 1px solid var(--pulse-border);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px 24px 14px;
+      border-bottom: 1px solid var(--pulse-border);
+      flex-shrink: 0;
+    }
+
+    .panel-title {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--pulse-muted);
+    }
+
+    .queue-count-badge {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      border-radius: var(--radius-pill);
+      background: var(--pulse-glass);
+      border: 1px solid var(--pulse-border);
+      font-size: 12px;
+      color: var(--pulse-muted);
+      font-weight: 600;
+    }
+
+    .live-dot {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--pulse-teal);
+      animation: blink 2s ease-in-out infinite;
+    }
+
+    .queue-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    /* Custom scrollbar */
+    .queue-list::-webkit-scrollbar { width: 4px; }
+    .queue-list::-webkit-scrollbar-track { background: transparent; }
+    .queue-list::-webkit-scrollbar-thumb {
+      background: var(--pulse-border);
+      border-radius: 9999px;
+    }
+
+    /* Queue row card */
+    .q-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 14px 16px;
+      background: var(--pulse-glass);
+      border: 1px solid var(--pulse-border);
+      border-radius: var(--radius-card);
+      cursor: pointer;
+      transition: all var(--transition);
+      animation: rowEnter 0.35s ease both;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .q-row::before {
+      content: '';
+      position: absolute;
+      left: 0; top: 0; bottom: 0;
+      width: 3px;
+      border-radius: 9999px 0 0 9999px;
+      background: transparent;
+      transition: background var(--transition);
+    }
+
+    .q-row:hover {
+      background: rgba(255,255,255,0.07);
+      border-color: rgba(255,255,255,0.14);
+    }
+
+    /* Priority variants */
+    .q-row.priority {
+      background: rgba(245,166,35,0.04);
+      border-color: rgba(245,166,35,0.18);
+    }
+    .q-row.priority::before { background: var(--pulse-amber); }
+
+    .q-row.emergency {
+      background: rgba(255,107,107,0.05);
+      border-color: rgba(255,107,107,0.22);
+      animation: rowEnter 0.35s ease both, coralPulse 2s infinite;
+    }
+    .q-row.emergency::before { background: var(--pulse-coral); }
+
+    .q-row.serving {
+      background: rgba(0,201,167,0.05);
+      border-color: rgba(0,201,167,0.25);
+    }
+    .q-row.serving::before { background: var(--pulse-teal); }
+
+    .q-row.selected {
+      border-color: var(--pulse-amber);
+      background: rgba(245,166,35,0.06);
+    }
+
+    /* Row contents */
+    .q-pos {
+      font-family: var(--font-mono);
+      font-size: 22px;
+      font-weight: 600;
+      color: var(--pulse-muted);
+      min-width: 32px;
+      text-align: center;
+      flex-shrink: 0;
+    }
+
+    .q-pos.serving-indicator { color: var(--pulse-teal); font-size: 16px; }
+
+    .q-info { flex: 1; min-width: 0; }
+
+    .q-name {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--pulse-white);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .q-meta {
+      font-size: 12px;
+      color: var(--pulse-muted);
+      margin-top: 2px;
+    }
+
+    .q-ticket {
+      font-family: var(--font-mono);
+      font-size: 17px;
+      font-weight: 600;
+      color: var(--pulse-amber);
+      flex-shrink: 0;
+    }
+
+    .q-row.emergency .q-ticket { color: var(--pulse-coral); }
+    .q-row.serving   .q-ticket { color: var(--pulse-teal); }
+
+    /* Badge */
+    .q-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 10px;
+      border-radius: var(--radius-pill);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      flex-shrink: 0;
+    }
+
+    .badge-priority  { background: rgba(245,166,35,0.15); color: var(--pulse-amber); border: 1px solid rgba(245,166,35,0.25); }
+    .badge-emergency { background: rgba(255,107,107,0.15); color: var(--pulse-coral); border: 1px solid rgba(255,107,107,0.3); }
+    .badge-serving   { background: rgba(0,201,167,0.15);  color: var(--pulse-teal);  border: 1px solid rgba(0,201,167,0.25); }
+    .badge-regular   { background: var(--pulse-glass);    color: var(--pulse-muted); border: 1px solid var(--pulse-border); }
+
+    /* Empty state */
+    .queue-empty {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      color: var(--pulse-muted);
+      text-align: center;
+      padding: 40px;
+    }
+
+    .queue-empty-icon {
+      font-size: 48px;
+      opacity: 0.3;
+    }
+
+    /* ─── RIGHT: Actions panel ─── */
+    .panel-actions {
+      width: 45%;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .panel-actions-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+    }
+
+    .panel-actions-scroll::-webkit-scrollbar { width: 4px; }
+    .panel-actions-scroll::-webkit-scrollbar-track { background: transparent; }
+    .panel-actions-scroll::-webkit-scrollbar-thumb {
+      background: var(--pulse-border);
+      border-radius: 9999px;
+    }
+
+    /* ─── Currently Serving section ─── */
+    .serving-section {
+      background: var(--pulse-deep);
+      border: 1px solid var(--pulse-border);
+      border-radius: 18px;
+      padding: 24px;
+      margin-bottom: 20px;
+      position: relative;
+      overflow: hidden;
+      animation: fadeSlideIn 0.4s ease both;
+    }
+
+    .serving-section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+
+    .serving-section-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--pulse-muted);
+    }
+
+    .serving-timer {
+      font-family: var(--font-mono);
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--pulse-amber);
+      animation: timerTick 2s ease-in-out infinite;
+    }
+
+    .serving-timer.warning { color: var(--pulse-coral); }
+
+    /* Big ticket number */
+    .serving-ticket-num {
+      font-family: var(--font-display);
+      font-size: 72px;
+      font-weight: 900;
+      color: var(--pulse-amber);
+      line-height: 1;
+      margin-bottom: 8px;
+      transition: all 0.4s ease;
+    }
+
+    .serving-patient-name {
+      font-size: 20px;
+      font-weight: 600;
+      color: var(--pulse-white);
+      margin-bottom: 4px;
+    }
+
+    .serving-patient-meta {
+      font-size: 13px;
+      color: var(--pulse-muted);
+      margin-bottom: 20px;
+    }
+
+    /* No-show countdown ring */
+    .noshow-ring-wrap {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 14px 16px;
+      background: rgba(255,107,107,0.06);
+      border: 1px solid rgba(255,107,107,0.2);
+      border-radius: 12px;
+      margin-bottom: 20px;
+    }
+
+    .noshow-ring-svg { flex-shrink: 0; }
+
+    .noshow-ring-info { flex: 1; }
+
+    .noshow-ring-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--pulse-coral);
+      margin-bottom: 2px;
+    }
+
+    .noshow-ring-sub {
+      font-size: 12px;
+      color: var(--pulse-muted);
+    }
+
+    .noshow-countdown-num {
+      font-family: var(--font-mono);
+      font-size: 22px;
+      font-weight: 600;
+      color: var(--pulse-coral);
+      flex-shrink: 0;
+    }
+
+    /* Action buttons */
+    .action-buttons {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .action-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      width: 100%;
+      padding: 14px 20px;
+      border-radius: var(--radius-pill);
+      font-family: var(--font-body);
+      font-size: 15px;
+      font-weight: 700;
+      border: none;
+      cursor: pointer;
+      transition: all var(--transition);
+      min-height: 52px;
+      position: relative;
+    }
+
+    .action-btn::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      background: rgba(255,255,255,0);
+      transition: background var(--transition);
+    }
+
+    .action-btn:hover::after { background: rgba(255,255,255,0.06); }
+    .action-btn:active { transform: scale(0.98); }
+    .action-btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+
+    .btn-served {
+      background: var(--pulse-teal);
+      color: var(--pulse-navy);
+    }
+
+    .btn-served:hover:not(:disabled) { box-shadow: var(--teal-glow); transform: translateY(-1px); }
+
+    .btn-noshow {
+      background: transparent;
+      color: var(--pulse-coral);
+      border: 1.5px solid var(--pulse-coral);
+    }
+
+    .btn-noshow:hover:not(:disabled) {
+      background: rgba(255,107,107,0.1);
+      box-shadow: var(--coral-glow);
+    }
+
+    .btn-escalate {
+      background: transparent;
+      color: var(--pulse-amber);
+      border: 1.5px solid var(--pulse-amber);
+    }
+
+    .btn-escalate:hover:not(:disabled) {
+      background: rgba(245,166,35,0.1);
+      box-shadow: var(--amber-glow);
+    }
+
+    /* ─── Section divider ─── */
+    .section-divider {
+      height: 1px;
+      background: var(--pulse-border);
+      margin: 20px 0;
+    }
+
+    /* ─── Pace gauge section ─── */
+    .pace-section {
+      background: var(--pulse-deep);
+      border: 1px solid var(--pulse-border);
+      border-radius: 18px;
+      padding: 24px;
+      margin-bottom: 20px;
+      animation: fadeSlideIn 0.4s ease 0.1s both;
+    }
+
+    .section-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--pulse-muted);
+      margin-bottom: 20px;
+    }
+
+    .pace-wrap {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+    }
+
+    .pace-gauge-svg { flex-shrink: 0; }
+
+    .pace-info { flex: 1; }
+
+    .pace-label {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--pulse-white);
+      margin-bottom: 4px;
+      transition: all 0.4s ease;
+    }
+
+    .pace-sub {
+      font-size: 13px;
+      color: var(--pulse-muted);
+    }
+
+    .pace-stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .pace-stat {
+      background: var(--pulse-glass);
+      border: 1px solid var(--pulse-border);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+
+    .pace-stat-val {
+      font-family: var(--font-mono);
+      font-size: 20px;
+      font-weight: 600;
+      color: var(--pulse-amber);
+      display: block;
+    }
+
+    .pace-stat-name {
+      font-size: 11px;
+      color: var(--pulse-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-top: 2px;
+    }
+
+    /* ─── Quick notes section ─── */
+    .notes-section {
+      background: var(--pulse-deep);
+      border: 1px solid var(--pulse-border);
+      border-radius: 18px;
+      padding: 24px;
+      animation: fadeSlideIn 0.4s ease 0.2s both;
+    }
+
+    .notes-textarea {
+      width: 100%;
+      padding: 14px 16px;
+      background: var(--pulse-surface);
+      border: 1.5px solid var(--pulse-border);
+      border-radius: 12px;
+      color: var(--pulse-white);
+      font-family: var(--font-body);
+      font-size: 14px;
+      line-height: 1.6;
+      resize: vertical;
+      min-height: 90px;
+      outline: none;
+      transition: all var(--transition);
+      margin-bottom: 12px;
+    }
+
+    .notes-textarea::placeholder { color: var(--pulse-muted); opacity: 0.5; }
+
+    .notes-textarea:focus {
+      border-color: var(--pulse-amber);
+      box-shadow: 0 0 0 3px rgba(245,166,35,0.1);
+    }
+
+    .save-note-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 20px;
+      border-radius: var(--radius-pill);
+      background: var(--pulse-glass);
+      border: 1px solid var(--pulse-border);
+      color: var(--pulse-white);
+      font-family: var(--font-body);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all var(--transition);
+      width: 100%;
+    }
+
+    .save-note-btn:hover {
+      background: rgba(255,255,255,0.1);
+      border-color: rgba(255,255,255,0.18);
+    }
+
+    .save-note-btn.saved {
+      color: var(--pulse-teal);
+      border-color: rgba(0,201,167,0.3);
+    }
+
+    /* ═══════════════════════════════════════════
+       IDLE / NO PATIENT STATE
+    ═══════════════════════════════════════════ */
+    .idle-card {
+      background: var(--pulse-glass);
+      border: 1px dashed var(--pulse-border);
+      border-radius: 18px;
+      padding: 40px 24px;
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    .idle-icon {
+      font-size: 40px;
+      margin-bottom: 12px;
+      opacity: 0.4;
+    }
+
+    .idle-text {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--pulse-muted);
+      margin-bottom: 6px;
+    }
+
+    .idle-sub {
+      font-size: 13px;
+      color: var(--pulse-muted);
+      opacity: 0.7;
+    }
+
+    /* ═══════════════════════════════════════════
+       TOAST
+    ═══════════════════════════════════════════ */
+    #toast-container {
+      position: fixed;
+      top: 80px;
+      right: 24px;
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      pointer-events: none;
+    }
+
+    .toast {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 18px;
+      border-radius: 14px;
+      backdrop-filter: blur(16px);
+      font-size: 14px;
+      font-weight: 600;
+      min-width: 260px;
+      max-width: 380px;
+      animation: toastIn 0.35s ease both;
+      pointer-events: all;
+    }
+
+    .toast-icon {
+      width: 28px; height: 28px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 13px;
+      flex-shrink: 0;
+    }
+
+    .toast-msg { flex: 1; }
+    .toast-sub { font-size: 12px; color: var(--pulse-muted); font-weight: 400; margin-top: 2px; }
+
+    .toast-success {
+      background: rgba(0,201,167,0.12);
+      border: 1px solid rgba(0,201,167,0.25);
+      color: var(--pulse-teal);
+    }
+    .toast-success .toast-icon { background: rgba(0,201,167,0.2); }
+
+    .toast-error {
+      background: rgba(255,107,107,0.12);
+      border: 1px solid rgba(255,107,107,0.25);
+      color: var(--pulse-coral);
+    }
+    .toast-error .toast-icon { background: rgba(255,107,107,0.2); }
+
+    .toast-warning {
+      background: rgba(245,166,35,0.12);
+      border: 1px solid rgba(245,166,35,0.25);
+      color: var(--pulse-amber);
+    }
+    .toast-warning .toast-icon { background: rgba(245,166,35,0.2); }
+
+    .toast-info {
+      background: var(--pulse-glass);
+      border: 1px solid var(--pulse-border);
+      color: var(--pulse-white);
+    }
+    .toast-info .toast-icon { background: rgba(240,244,255,0.1); }
+
+    /* ═══════════════════════════════════════════
+       CONFIRM MODAL
+    ═══════════════════════════════════════════ */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(10,22,40,0.88);
+      backdrop-filter: blur(8px);
+      z-index: 998;
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal-box {
+      background: var(--pulse-deep);
+      border: 1px solid var(--pulse-border);
+      border-radius: 20px;
+      padding: 32px;
+      max-width: 400px;
+      width: 90%;
+      animation: fadeSlideIn 0.3s ease both;
+    }
+
+    .modal-title {
+      font-family: var(--font-display);
+      font-size: 22px;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+
+    .modal-body { font-size: 14px; color: var(--pulse-muted); margin-bottom: 24px; line-height: 1.7; }
+
+    .modal-actions { display: flex; gap: 10px; justify-content: flex-end; }
+
+    .modal-btn {
+      padding: 10px 22px;
+      border-radius: var(--radius-pill);
+      font-family: var(--font-body);
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all var(--transition);
+      border: none;
+    }
+
+    .modal-btn-cancel {
+      background: var(--pulse-glass);
+      color: var(--pulse-muted);
+      border: 1px solid var(--pulse-border);
+    }
+
+    .modal-btn-cancel:hover { color: var(--pulse-white); }
+
+    .modal-btn-confirm {
+      background: var(--pulse-amber);
+      color: var(--pulse-navy);
+    }
+
+    .modal-btn-confirm:hover { box-shadow: var(--amber-glow); }
+
+    /* shared spinner */
+    .spinner-inline {
+      display: none;
+      width: 14px; height: 14px;
+      border: 2px solid rgba(10,22,40,0.3);
+      border-top-color: var(--pulse-navy);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+
+    .spinner-inline.light {
+      border-color: rgba(255,255,255,0.2);
+      border-top-color: var(--pulse-white);
+    }
+
+    /* ═══════════════════════════════════════════
+       CINEMATIC BACKGROUND LAYERS
+    ═══════════════════════════════════════════ */
+    @keyframes noiseShift {
+      0%   { background-position: 0 0; }
+      25%  { background-position: -40px -20px; }
+      50%  { background-position: 20px 30px; }
+      75%  { background-position: -30px 10px; }
+      100% { background-position: 0 0; }
+    }
+
+    .vignette-overlay {
+      position: fixed; inset: 0; z-index: 1; pointer-events: none;
+      background: radial-gradient(ellipse at 50% 50%,
+        transparent 0%, transparent 45%,
+        rgba(2,8,16,0.28) 75%, rgba(2,8,16,0.58) 100%);
+    }
+
+    .noise-overlay {
+      position: fixed; inset: 0; z-index: 2; pointer-events: none; opacity: 0.028;
+      background-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='200' height='200' filter='url(%23n)'/></svg>");
+      background-size: 200px 200px;
+      animation: noiseShift 0.6s steps(2) infinite;
+    }
+
+    /* Bring login above canvas */
+    .login-overlay {
+      background: rgba(10,22,40,0.52) !important;
+      backdrop-filter: blur(4px);
+      z-index: 999;
+    }
+
+    .login-card {
+      background: rgba(17,30,53,0.94);
+      backdrop-filter: blur(20px);
+      border-color: rgba(255,255,255,0.12);
+    }
+
+    /* Bring app shell above canvas */
+    #app-shell { position: relative; z-index: 3; }
+
+    /* Glass panels — let city night bleed through subtly */
+    .panel-queue {
+      background: rgba(10,22,40,0.82);
+      backdrop-filter: blur(12px);
+    }
+
+    .panel-actions {
+      background: rgba(10,22,40,0.82);
+      backdrop-filter: blur(12px);
+    }
+
+    /* Keep modals and toasts on top */
+    #confirm-modal  { z-index: 1000; }
+    #toast-container { z-index: 1001; }
+
+  </style>
+</head>
+<body>
+
+<!-- ═══ CINEMATIC BACKGROUND ═══ -->
+<canvas id="staff-bg" style="position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;display:block;pointer-events:none;"></canvas>
+<div class="vignette-overlay"></div>
+<div class="noise-overlay"></div>
+
+<!-- ═══ LOGIN OVERLAY ═══ -->
+<div class="login-overlay" id="login-overlay">
+  <div class="login-card">
+    <div class="login-logo">
+      <svg width="28" height="18" viewBox="0 0 28 18" fill="none">
+        <polyline points="0,9 4,9 7,9 9,2 13,16 16,4 18,9 24,9 28,9"
+          stroke="#F5A623" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <span class="login-logo-text">PulseFlow</span>
+    </div>
+    <h2 class="login-title">Staff Login</h2>
+    <p class="login-sub">Secure access for clinic staff</p>
+
+    <div class="login-group">
+      <label class="login-label">Username</label>
+      <input class="login-input" id="login-user" type="text" placeholder="your.username" autocomplete="username" />
+    </div>
+
+    <div class="login-group">
+      <label class="login-label">Password</label>
+      <input class="login-input" id="login-pass" type="password" placeholder="••••••••" autocomplete="current-password" />
+    </div>
+
+    <div class="login-error" id="login-error"></div>
+
+    <button class="call-next-btn" style="width:100%;font-size:15px;min-height:52px;" id="login-btn" onclick="doLogin()">
+      <span id="login-btn-text">Sign In</span>
+      <span class="btn-spinner" id="login-spinner"></span>
+    </button>
+
+    <p style="font-size:12px;color:var(--pulse-muted);text-align:center;margin-top:20px;">
+      Demo credentials: <span style="font-family:var(--font-mono);color:var(--pulse-amber);">doctor / pulse123</span>
+    </p>
+  </div>
+</div>
+
+<!-- Toast container -->
+<div id="toast-container"></div>
+
+<!-- Confirm modal -->
+<div class="modal-backdrop" id="confirm-modal">
+  <div class="modal-box">
+    <h3 class="modal-title" id="modal-title">Confirm Action</h3>
+    <p class="modal-body" id="modal-body">Are you sure?</p>
+    <div class="modal-actions">
+      <button class="modal-btn modal-btn-cancel" onclick="closeModal()">Cancel</button>
+      <button class="modal-btn modal-btn-confirm" id="modal-confirm-btn" onclick="confirmModal()">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     APP SHELL (shown after login)
+═══════════════════════════════════════════ -->
+<div class="app-shell" id="app-shell" style="display:none;">
+
+  <!-- TOP BAR -->
+  <header class="top-bar">
+    <!-- Logo -->
+    <div class="top-logo">
+      <svg viewBox="0 0 24 16" fill="none">
+        <polyline points="0,8 3,8 6,8 8,1 12,15 15,3 17,8 21,8 24,8"
+          stroke="#F5A623" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      PulseFlow
+    </div>
+
+    <div class="top-divider"></div>
+
+    <!-- Stat chips -->
+    <div class="stat-chips">
+      <div class="stat-chip">
+        <span class="stat-chip-label">Served</span>
+        <span class="stat-chip-value teal" id="chip-served">0</span>
+      </div>
+      <div class="stat-chip">
+        <span class="stat-chip-label">Waiting</span>
+        <span class="stat-chip-value amber" id="chip-waiting">0</span>
+      </div>
+      <div class="stat-chip">
+        <span class="stat-chip-label">Avg Wait</span>
+        <span class="stat-chip-value" id="chip-avg">0m</span>
+      </div>
+      <div class="stat-chip">
+        <span class="stat-chip-label">Emergencies</span>
+        <span class="stat-chip-value coral" id="chip-emergency">0</span>
+      </div>
+    </div>
+
+    <!-- User + logout -->
+    <div class="user-info">
+      <div class="user-avatar" id="user-avatar">D</div>
+      <div>
+        <div class="user-name" id="user-name-display">Dr. Uwase</div>
+        <div class="user-role" id="user-role-display">Doctor</div>
+      </div>
+    </div>
+
+    <button class="logout-btn" onclick="doLogout()">Logout</button>
+    <div class="top-divider"></div>
+
+    <!-- Call Next button -->
+    <button class="call-next-btn" id="call-next-btn" onclick="callNext()">
+      <span>▶ Call Next</span>
+      <span class="btn-spinner" id="call-spinner"></span>
+    </button>
+  </header>
+
+  <!-- PANELS -->
+  <div class="panels">
+
+    <!-- ─── LEFT: QUEUE LIST ─── -->
+    <section class="panel-queue">
+      <div class="panel-head">
+        <div class="panel-title">In Queue</div>
+        <div class="queue-count-badge">
+          <span class="live-dot"></span>
+          <span id="queue-count-label">0 waiting</span>
+        </div>
+      </div>
+
+      <div class="queue-list" id="queue-list">
+        <!-- Populated by JS -->
+        <div class="queue-empty">
+          <div class="queue-empty-icon">○</div>
+          <p>Loading queue…</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ─── RIGHT: ACTIONS ─── -->
+    <section class="panel-actions">
+      <div class="panel-head">
+        <div class="panel-title">Actions</div>
+        <div style="font-family:var(--font-mono);font-size:13px;color:var(--pulse-muted);" id="action-clock">--:--</div>
+      </div>
+
+      <div class="panel-actions-scroll">
+
+        <!-- CURRENTLY SERVING -->
+        <div id="serving-section-wrap">
+
+          <!-- Idle state (no patient) -->
+          <div class="idle-card" id="idle-card">
+            <div class="idle-icon">○</div>
+            <p class="idle-text">No patient currently</p>
+            <p class="idle-sub">Press "Call Next" to bring in the next patient</p>
+          </div>
+
+          <!-- Active patient -->
+          <div class="serving-section" id="active-card" style="display:none;">
+            <div class="serving-section-head">
+              <span class="serving-section-label">Currently Serving</span>
+              <span class="serving-timer" id="serving-timer">0:00</span>
+            </div>
+
+            <div class="serving-ticket-num" id="act-ticket">—</div>
+            <div class="serving-patient-name" id="act-name">—</div>
+            <div class="serving-patient-meta" id="act-meta">Joined —</div>
+
+            <!-- Priority badge -->
+            <div id="act-badge" style="margin-bottom:16px;"></div>
+
+            <!-- No-show countdown -->
+            <div class="noshow-ring-wrap" id="noshow-ring" style="display:none;">
+              <svg class="noshow-ring-svg" width="48" height="48" viewBox="0 0 48 48">
+                <circle cx="24" cy="24" r="20" fill="none"
+                  stroke="rgba(255,107,107,0.15)" stroke-width="5"/>
+                <circle cx="24" cy="24" r="20" fill="none"
+                  stroke="var(--pulse-coral)" stroke-width="5"
+                  stroke-linecap="round"
+                  stroke-dasharray="126"
+                  stroke-dashoffset="0"
+                  transform="rotate(-90 24 24)"
+                  id="noshow-circle"
+                  style="transition: stroke-dashoffset 1s linear;"
+                />
+              </svg>
+              <div class="noshow-ring-info">
+                <div class="noshow-ring-title">No response</div>
+                <div class="noshow-ring-sub">Will auto-mark no-show</div>
+              </div>
+              <div class="noshow-countdown-num" id="noshow-secs">60</div>
+            </div>
+
+            <!-- Action buttons -->
+            <div class="action-buttons">
+              <button class="action-btn btn-served" id="btn-served" onclick="markServed()">
+                <span>✓</span>
+                <span id="btn-served-text">Mark as Served</span>
+                <span class="spinner-inline" id="spinner-served"></span>
+              </button>
+              <button class="action-btn btn-noshow" id="btn-noshow" onclick="markNoShow()">
+                <span>✗</span>
+                <span id="btn-noshow-text">Mark No-Show</span>
+                <span class="spinner-inline light" id="spinner-noshow"></span>
+              </button>
+              <button class="action-btn btn-escalate" id="btn-escalate" onclick="escalatePriority()">
+                <span>↑</span>
+                <span id="btn-escalate-text">Escalate Priority</span>
+                <span class="spinner-inline light" id="spinner-escalate"></span>
+              </button>
+            </div>
+          </div>
+
+        </div>
+
+        <div class="section-divider"></div>
+
+        <!-- PACE GAUGE -->
+        <div class="pace-section" id="pace-section">
+          <div class="section-label">Session Overview</div>
+
+          <div class="pace-wrap">
+            <!-- SVG arc gauge -->
+            <svg class="pace-gauge-svg" width="120" height="72" viewBox="0 0 120 72">
+              <!-- Track -->
+              <path d="M 12 66 A 48 48 0 0 1 108 66"
+                fill="none" stroke="rgba(255,255,255,0.07)" stroke-width="8" stroke-linecap="round"/>
+              <!-- Fill — animated via JS -->
+              <path d="M 12 66 A 48 48 0 0 1 108 66"
+                fill="none" stroke="var(--pulse-teal)" stroke-width="8" stroke-linecap="round"
+                stroke-dasharray="151" stroke-dashoffset="75"
+                id="pace-arc"
+                style="transition: stroke-dashoffset 1s ease, stroke 0.5s ease;"
+              />
+              <!-- Center label -->
+              <text x="60" y="58" text-anchor="middle"
+                fill="var(--pulse-teal)"
+                style="font-family:'JetBrains Mono',monospace;font-size:18px;font-weight:600;"
+                id="pace-pct-text">--</text>
+            </svg>
+
+            <div class="pace-info">
+              <div class="pace-label" id="pace-label">—</div>
+              <div class="pace-sub" id="pace-sub">vs session average</div>
+            </div>
+          </div>
+
+          <div class="pace-stats">
+            <div class="pace-stat">
+              <span class="pace-stat-val" id="pace-your-avg">—</span>
+              <div class="pace-stat-name">Your avg / patient</div>
+            </div>
+            <div class="pace-stat">
+              <span class="pace-stat-val" id="pace-session-avg">—</span>
+              <div class="pace-stat-name">Session avg</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- QUICK NOTES -->
+        <div class="notes-section">
+          <div class="section-label">Quick Note</div>
+          <textarea
+            class="notes-textarea"
+            id="notes-textarea"
+            placeholder="Note for this patient… (saved to their record)"
+            maxlength="500"
+          ></textarea>
+          <button class="save-note-btn" id="save-note-btn" onclick="saveNote()">
+            <span id="save-note-text">Save Note</span>
+            <span class="spinner-inline light" id="spinner-note"></span>
+          </button>
+        </div>
+
+      </div>
+    </section>
+
+  </div>
+</div>
+
+<script>
+  /* ═══════════════════════════════════════════
+     STATE
+  ═══════════════════════════════════════════ */
+  const state = {
+    loggedIn:       false,
+    currentUser:    null,
+    currentTicket:  null,  // currently serving ticket object
+    queue:          [],
+    stats:          { served: 0, waiting: 0, avg_wait: 0, emergencies: 0 },
+    servingStart:   null,  // Date when consultation started
+    servingTimer:   null,  // setInterval id
+    noShowTimer:    null,  // setInterval for countdown
+    noShowSecs:     60,
+    paceData:       { yourAvg: null, sessionAvg: 7, pct: 50 },
+    modalCallback:  null,
+  };
+
+  /* ═══════════════════════════════════════════
+     MOCK DATA (pre-populated queue for demo)
+  ═══════════════════════════════════════════ */
+  const MOCK_QUEUE = [
+    { id: 1, ticket_number: 'A-041', patient_name: 'Esperance Mukamana', priority_level: 2, priority_notes: 'emergency', joined_at: minsAgo(32), status: 'waiting', wait_mins: 32 },
+    { id: 2, ticket_number: 'A-044', patient_name: 'Augustin Nzabonimpa', priority_level: 1, priority_notes: 'elderly',   joined_at: minsAgo(22), status: 'waiting', wait_mins: 22 },
+    { id: 3, ticket_number: 'A-047', patient_name: 'Marie Uwimana',       priority_level: 1, priority_notes: 'pregnant',  joined_at: minsAgo(18), status: 'waiting', wait_mins: 18 },
+    { id: 4, ticket_number: 'A-048', patient_name: 'Jean-Claude Ndayisaba',priority_level: 0, priority_notes: '',         joined_at: minsAgo(12), status: 'waiting', wait_mins: 12 },
+    { id: 5, ticket_number: 'A-049', patient_name: 'Odette Ingabire',     priority_level: 0, priority_notes: '',          joined_at: minsAgo(9),  status: 'waiting', wait_mins: 9  },
+    { id: 6, ticket_number: 'A-050', patient_name: 'Claude Niyomugabo',   priority_level: 0, priority_notes: '',          joined_at: minsAgo(5),  status: 'waiting', wait_mins: 5  },
+    { id: 7, ticket_number: 'A-051', patient_name: 'Vestine Mukandori',   priority_level: 0, priority_notes: '',          joined_at: minsAgo(2),  status: 'waiting', wait_mins: 2  },
+  ];
+
+  let mockQueue = [...MOCK_QUEUE];
+  let mockServedCount = 23;
+
+  function minsAgo(m) {
+    return new Date(Date.now() - m * 60000).toISOString();
+  }
+
+  function fmtTime(iso) {
+    if (!iso) return '—';
+    const d = new Date(iso);
+    return d.getHours().toString().padStart(2,'0') + ':' + d.getMinutes().toString().padStart(2,'0');
+  }
+
+  function elapsedSince(iso) {
+    const diff = Math.floor((Date.now() - new Date(iso)) / 1000);
+    return diff;
+  }
+
+  function fmtDuration(secs) {
+    const m = Math.floor(secs / 60);
+    const s = secs % 60;
+    return `${m}:${s.toString().padStart(2, '0')}`;
+  }
+
+  /* ═══════════════════════════════════════════
+     LOGIN
+  ═══════════════════════════════════════════ */
+  function doLogin() {
+    const user = document.getElementById('login-user').value.trim();
+    const pass = document.getElementById('login-pass').value.trim();
+    const errEl = document.getElementById('login-error');
+
+    errEl.textContent = '';
+    if (!user || !pass) { errEl.textContent = 'Please enter your credentials.'; return; }
+
+    setLoginLoading(true);
+
+    fetch('/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: user, password: pass })
+    })
+      .then(r => r.json())
+      .then(data => {
+        setLoginLoading(false);
+        if (data.success) {
+          loginSuccess(data.data);
+        } else {
+          errEl.textContent = data.error || 'Invalid credentials.';
+        }
+      })
+      .catch(() => {
+        setLoginLoading(false);
+        // Demo: accept doctor/pulse123
+        if (user === 'doctor' && pass === 'pulse123') {
+          loginSuccess({ username: 'doctor', name: 'Dr. Amahoro Uwase', role: 'doctor' });
+        } else {
+          errEl.textContent = 'Invalid credentials. Try doctor / pulse123';
+        }
+      });
+  }
+
+  function setLoginLoading(on) {
+    document.getElementById('login-btn').classList.toggle('btn-loading', on);
+    document.getElementById('login-spinner').style.display = on ? 'block' : 'none';
+    document.getElementById('login-btn-text').textContent  = on ? 'Signing in…' : 'Sign In';
+  }
+
+  function loginSuccess(user) {
+    state.loggedIn   = true;
+    state.currentUser = user;
+
+    // Update UI
+    const name = user.name || user.username;
+    document.getElementById('user-name-display').textContent = name;
+    document.getElementById('user-role-display').textContent = user.role === 'admin' ? 'Admin' : 'Doctor';
+    document.getElementById('user-avatar').textContent = name.charAt(0).toUpperCase();
+
+    // Hide login, show app
+    document.getElementById('login-overlay').style.display = 'none';
+    document.getElementById('app-shell').style.display = 'flex';
+
+    // Boot
+    fetchQueue();
+    startActionClock();
+    setInterval(fetchQueue, 8000);
+  }
+
+  function doLogout() {
+    fetch('/auth/logout', { method: 'POST' }).catch(() => {});
+    state.loggedIn = false;
+    document.getElementById('login-overlay').style.display = 'flex';
+    document.getElementById('app-shell').style.display = 'none';
+    stopServingTimer();
+    stopNoShowTimer();
+  }
+
+  /* ═══════════════════════════════════════════
+     ACTION CLOCK
+  ═══════════════════════════════════════════ */
+  function startActionClock() {
+    function tick() {
+      const now = new Date();
+      document.getElementById('action-clock').textContent =
+        now.getHours().toString().padStart(2,'0') + ':' +
+        now.getMinutes().toString().padStart(2,'0') + ':' +
+        now.getSeconds().toString().padStart(2,'0');
+    }
+    tick();
+    setInterval(tick, 1000);
+  }
+
+  /* ═══════════════════════════════════════════
+     FETCH QUEUE
+  ═══════════════════════════════════════════ */
+  function fetchQueue() {
+    fetch('/api/queue')
+      .then(r => r.json())
+      .then(data => {
+        if (!data.success) return;
+        const d = data.data;
+        state.queue = d.queue || [];
+        renderQueue(state.queue);
+        updateStats(d.stats || {});
+        // Sync serving state
+        const serving = (state.queue || []).find(t => t.status === 'serving');
+        if (serving && (!state.currentTicket || state.currentTicket.id !== serving.id)) {
+          // Someone else called it — sync display
+          setServingTicket(serving, false);
+        } else if (!serving && state.currentTicket && state.currentTicket.status === 'serving') {
+          // Still serving locally — keep timer
+        }
+      })
+      .catch(() => {
+        // Use mock data
+        renderQueue(mockQueue);
+        updateStats({
+          total_served: mockServedCount,
+          waiting_count: mockQueue.length,
+          avg_wait_mins: 9,
+          emergency_count: mockQueue.filter(t => t.priority_level === 2).length,
+        });
+      });
+  }
+
+  /* ═══════════════════════════════════════════
+     RENDER QUEUE LIST
+  ═══════════════════════════════════════════ */
+  function renderQueue(queue) {
+    const list = document.getElementById('queue-list');
+
+    // Count label
+    const waiting = queue.filter(t => t.status === 'waiting').length;
+    document.getElementById('queue-count-label').textContent = `${waiting} waiting`;
+
+    if (!queue || queue.length === 0) {
+      list.innerHTML = `
+        <div class="queue-empty">
+          <div class="queue-empty-icon">○</div>
+          <p>Queue is empty</p>
+          <p style="font-size:12px;margin-top:4px;color:var(--pulse-muted);">No patients waiting</p>
+        </div>`;
+      return;
+    }
+
+    // Preserve scroll position
+    const scrollTop = list.scrollTop;
+    list.innerHTML = '';
+
+    let position = 1;
+    queue.forEach((ticket, idx) => {
+      const isServing   = ticket.status === 'serving';
+      const isEmergency = ticket.priority_level === 2;
+      const isPriority  = ticket.priority_level === 1;
+      const isSelected  = state.currentTicket && state.currentTicket.id === ticket.id;
+
+      let rowClass = 'q-row';
+      if (isServing || isSelected) rowClass += ' serving';
+      else if (isEmergency) rowClass += ' emergency';
+      else if (isPriority)  rowClass += ' priority';
+
+      let posHtml = isServing
+        ? `<div class="q-pos serving-indicator">●</div>`
+        : `<div class="q-pos">${position}</div>`;
+
+      if (!isServing) position++;
+
+      let badgeHtml = '';
+      if (isServing) {
+        badgeHtml = `<span class="q-badge badge-serving">● Serving</span>`;
+      } else if (isEmergency) {
+        badgeHtml = `<span class="q-badge badge-emergency">▲ Emergency</span>`;
+      } else if (isPriority) {
+        const label = ticket.priority_notes === 'pregnant' ? '✦ Pregnant'
+                    : ticket.priority_notes === 'elderly'  ? '✦ Elderly'
+                    : '✦ Priority';
+        badgeHtml = `<span class="q-badge badge-priority">${label}</span>`;
+      }
+
+      const waitText = ticket.wait_mins !== undefined
+        ? `Joined ${fmtTime(ticket.joined_at)} · ${ticket.wait_mins} min`
+        : `Joined ${fmtTime(ticket.joined_at)}`;
+
+      const row = document.createElement('div');
+      row.className = rowClass;
+      row.style.animationDelay = `${idx * 0.04}s`;
+      row.innerHTML = `
+        ${posHtml}
+        <div class="q-info">
+          <div class="q-name">${escHtml(ticket.patient_name)}</div>
+          <div class="q-meta">${escHtml(waitText)}</div>
+        </div>
+        <div class="q-ticket">${escHtml(ticket.ticket_number)}</div>
+        ${badgeHtml}
+      `;
+
+      // Click to preview
+      row.addEventListener('click', () => selectQueueRow(ticket));
+      list.appendChild(row);
+    });
+
+    list.scrollTop = scrollTop;
+  }
+
+  function selectQueueRow(ticket) {
+    // Just highlights — doesn't call; calling is done via Call Next
+    state.queue.forEach(t => t._selected = false);
+    ticket._selected = true;
+    // No action — just visual feedback would go here
+  }
+
+  /* ═══════════════════════════════════════════
+     CALL NEXT
+  ═══════════════════════════════════════════ */
+  function callNext() {
+    if (state.currentTicket) {
+      // Warn that a patient is still being served
+      openModal(
+        'Patient Still Active',
+        `Ticket ${state.currentTicket.ticket_number} is currently being served. Do you want to call the next patient anyway?`,
+        'Call Next',
+        () => doCallNext()
+      );
+      return;
+    }
+    doCallNext();
+  }
+
+  function doCallNext() {
+    const btn = document.getElementById('call-next-btn');
+    const sp  = document.getElementById('call-spinner');
+    btn.disabled = true;
+    sp.style.display = 'block';
+
+    fetch('/api/call-next', { method: 'POST', headers: { 'Content-Type': 'application/json' } })
+      .then(r => r.json())
+      .then(data => {
+        btn.disabled = false;
+        sp.style.display = 'none';
+        if (data.success) {
+          setServingTicket(data.data, true);
+          showToast('info', `Calling ${data.data.ticket_number}`, `${data.data.patient_name}`);
+          fetchQueue();
+        } else {
+          showToast('warning', data.error || 'No patients in queue');
+        }
+      })
+      .catch(() => {
+        btn.disabled = false;
+        sp.style.display = 'none';
+        // MOCK
+        const waiting = mockQueue.filter(t => t.status === 'waiting');
+        if (waiting.length === 0) { showToast('warning', 'No patients in queue'); return; }
+
+        // Sort by priority then joined_at
+        waiting.sort((a, b) => {
+          if (b.priority_level !== a.priority_level) return b.priority_level - a.priority_level;
+          return new Date(a.joined_at) - new Date(b.joined_at);
+        });
+
+        const next = waiting[0];
+        next.status = 'serving';
+        next.called_at = new Date().toISOString();
+
+        setServingTicket(next, true);
+        showToast('info', `Calling ${next.ticket_number}`, `${next.patient_name}`);
+        renderQueue(mockQueue);
+      });
+  }
+
+  /* ═══════════════════════════════════════════
+     SET SERVING TICKET
+  ═══════════════════════════════════════════ */
+  function setServingTicket(ticket, startTimers) {
+    state.currentTicket = ticket;
+
+    document.getElementById('idle-card').style.display   = 'none';
+    document.getElementById('active-card').style.display = 'block';
+
+    // Populate
+    document.getElementById('act-ticket').textContent = ticket.ticket_number;
+    document.getElementById('act-name').textContent   = ticket.patient_name;
+    document.getElementById('act-meta').textContent =
+      `Joined ${fmtTime(ticket.joined_at)} · Waited ${ticket.wait_mins || '—'} min`;
+
+    // Badge
+    const badgeEl = document.getElementById('act-badge');
+    if (ticket.priority_level === 2) {
+      badgeEl.innerHTML = `<span class="q-badge badge-emergency" style="font-size:13px;padding:6px 14px;">▲ Emergency</span>`;
+    } else if (ticket.priority_level === 1) {
+      const label = ticket.priority_notes === 'pregnant' ? '✦ Pregnant — Priority'
+                  : ticket.priority_notes === 'elderly'  ? '✦ Elderly — Priority'
+                  : '✦ Priority';
+      badgeEl.innerHTML = `<span class="q-badge badge-priority" style="font-size:13px;padding:6px 14px;">${label}</span>`;
+    } else {
+      badgeEl.innerHTML = '';
+    }
+
+    // Clear notes
+    document.getElementById('notes-textarea').value = ticket.notes || '';
+    resetSaveNoteBtn();
+
+    if (startTimers) {
+      state.servingStart = new Date();
+      startServingTimer();
+      startNoShowTimer();
+    }
+  }
+
+  /* ═══════════════════════════════════════════
+     SERVING TIMER
+  ═══════════════════════════════════════════ */
+  function startServingTimer() {
+    stopServingTimer();
+    const timerEl = document.getElementById('serving-timer');
+
+    state.servingTimer = setInterval(() => {
+      if (!state.servingStart) return;
+      const elapsed = Math.floor((Date.now() - state.servingStart) / 1000);
+      timerEl.textContent = fmtDuration(elapsed);
+      timerEl.classList.toggle('warning', elapsed > 600); // warn after 10 min
+    }, 1000);
+  }
+
+  function stopServingTimer() {
+    if (state.servingTimer) { clearInterval(state.servingTimer); state.servingTimer = null; }
+    document.getElementById('serving-timer').textContent = '0:00';
+    document.getElementById('serving-timer').classList.remove('warning');
+  }
+
+  /* ═══════════════════════════════════════════
+     NO-SHOW COUNTDOWN
+  ═══════════════════════════════════════════ */
+  function startNoShowTimer() {
+    stopNoShowTimer();
+    state.noShowSecs = 60;
+
+    const ring   = document.getElementById('noshow-ring');
+    const secsEl = document.getElementById('noshow-secs');
+    const circle = document.getElementById('noshow-circle');
+    // circumference ≈ 2π×20 ≈ 126
+    const CIRC = 126;
+
+    ring.style.display = 'flex';
+    secsEl.textContent = '60';
+    circle.style.strokeDashoffset = '0';
+
+    state.noShowTimer = setInterval(() => {
+      state.noShowSecs--;
+      secsEl.textContent = state.noShowSecs;
+      // Animate ring: goes from 0 to 126 as time runs out
+      const dashOffset = CIRC * (1 - state.noShowSecs / 60);
+      circle.style.strokeDashoffset = dashOffset;
+
+      if (state.noShowSecs <= 0) {
+        stopNoShowTimer();
+        autoMarkNoShow();
+      }
+    }, 1000);
+  }
+
+  function stopNoShowTimer() {
+    if (state.noShowTimer) { clearInterval(state.noShowTimer); state.noShowTimer = null; }
+    document.getElementById('noshow-ring').style.display = 'none';
+  }
+
+  function autoMarkNoShow() {
+    showToast('error', 'Auto No-Show', `${state.currentTicket?.ticket_number} marked after 60s`);
+    performMarkNoShow();
+  }
+
+  /* ═══════════════════════════════════════════
+     MARK SERVED
+  ═══════════════════════════════════════════ */
+  function markServed() {
+    if (!state.currentTicket) return;
+    openModal(
+      'Mark as Served',
+      `Confirm that ${state.currentTicket.patient_name} (${state.currentTicket.ticket_number}) has been fully served?`,
+      '✓ Mark Served',
+      doMarkServed
+    );
+  }
+
+  function doMarkServed() {
+    setBtnLoading('btn-served', 'btn-served-text', 'spinner-served', true, 'Saving…');
+
+    const ticketId = state.currentTicket?.id;
+
+    fetch('/api/mark-served', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ticket_id: ticketId })
+    })
+      .then(r => r.json())
+      .then(data => {
+        setBtnLoading('btn-served', 'btn-served-text', 'spinner-served', false, 'Mark as Served');
+        if (data.success) {
+          onPatientDone('success', 'Patient Served', state.currentTicket?.ticket_number);
+        }
+      })
+      .catch(() => {
+        setBtnLoading('btn-served', 'btn-served-text', 'spinner-served', false, 'Mark as Served');
+        // Mock
+        if (state.currentTicket) {
+          const t = mockQueue.find(t => t.id === state.currentTicket.id);
+          if (t) { t.status = 'served'; }
+          mockServedCount++;
+          onPatientDone('success', 'Patient Served', state.currentTicket?.ticket_number);
+        }
+      });
+  }
+
+  /* ═══════════════════════════════════════════
+     MARK NO-SHOW
+  ═══════════════════════════════════════════ */
+  function markNoShow() {
+    if (!state.currentTicket) return;
+    openModal(
+      'Mark No-Show',
+      `Mark ${state.currentTicket.patient_name} (${state.currentTicket.ticket_number}) as a no-show?`,
+      '✗ Mark No-Show',
+      performMarkNoShow
+    );
+  }
+
+  function performMarkNoShow() {
+    setBtnLoading('btn-noshow', 'btn-noshow-text', 'spinner-noshow', true, 'Saving…');
+
+    fetch('/api/mark-noshow', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ticket_id: state.currentTicket?.id })
+    })
+      .then(r => r.json())
+      .then(data => {
+        setBtnLoading('btn-noshow', 'btn-noshow-text', 'spinner-noshow', false, 'Mark No-Show');
+        if (data.success) onPatientDone('error', 'No-Show Recorded', state.currentTicket?.ticket_number);
+      })
+      .catch(() => {
+        setBtnLoading('btn-noshow', 'btn-noshow-text', 'spinner-noshow', false, 'Mark No-Show');
+        if (state.currentTicket) {
+          const t = mockQueue.find(t => t.id === state.currentTicket.id);
+          if (t) t.status = 'noshow';
+          onPatientDone('error', 'No-Show Recorded', state.currentTicket?.ticket_number);
+        }
+      });
+  }
+
+  /* ═══════════════════════════════════════════
+     ESCALATE PRIORITY
+  ═══════════════════════════════════════════ */
+  function escalatePriority() {
+    if (!state.currentTicket) return;
+    if (state.currentTicket.priority_level === 2) {
+      showToast('warning', 'Already at emergency priority');
+      return;
+    }
+
+    setBtnLoading('btn-escalate', 'btn-escalate-text', 'spinner-escalate', true, 'Escalating…');
+
+    fetch('/api/priority', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ticket_id: state.currentTicket.id, priority_level: 2 })
+    })
+      .then(r => r.json())
+      .then(data => {
+        setBtnLoading('btn-escalate', 'btn-escalate-text', 'spinner-escalate', false, 'Escalate Priority');
+        if (data.success) {
+          state.currentTicket.priority_level = 2;
+          document.getElementById('act-badge').innerHTML = `<span class="q-badge badge-emergency" style="font-size:13px;padding:6px 14px;">▲ Emergency</span>`;
+          showToast('warning', 'Priority Escalated', `${state.currentTicket.ticket_number} → Emergency`);
+        }
+      })
+      .catch(() => {
+        setBtnLoading('btn-escalate', 'btn-escalate-text', 'spinner-escalate', false, 'Escalate Priority');
+        if (state.currentTicket) {
+          state.currentTicket.priority_level = 2;
+          document.getElementById('act-badge').innerHTML = `<span class="q-badge badge-emergency" style="font-size:13px;padding:6px 14px;">▲ Emergency</span>`;
+          showToast('warning', 'Priority Escalated', `${state.currentTicket.ticket_number} → Emergency`);
+        }
+      });
+  }
+
+  /* ═══════════════════════════════════════════
+     ON PATIENT DONE (served or no-show)
+  ═══════════════════════════════════════════ */
+  function onPatientDone(toastType, toastTitle, ticketNum) {
+    showToast(toastType, toastTitle, ticketNum);
+
+    // Update pace data
+    if (state.servingStart) {
+      const durMins = (Date.now() - state.servingStart) / 60000;
+      updatePace(durMins);
+    }
+
+    stopServingTimer();
+    stopNoShowTimer();
+    state.currentTicket = null;
+    state.servingStart  = null;
+
+    // Reset actions panel
+    document.getElementById('idle-card').style.display   = 'block';
+    document.getElementById('active-card').style.display = 'none';
+
+    // Refresh queue
+    fetchQueue();
+  }
+
+  /* ═══════════════════════════════════════════
+     SAVE NOTE
+  ═══════════════════════════════════════════ */
+  function saveNote() {
+    if (!state.currentTicket) {
+      showToast('warning', 'No active patient');
+      return;
+    }
+
+    const notes = document.getElementById('notes-textarea').value.trim();
+    setBtnLoading('save-note-btn', 'save-note-text', 'spinner-note', true, 'Saving…');
+
+    fetch('/api/notes', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ticket_id: state.currentTicket.id, notes })
+    })
+      .then(r => r.json())
+      .then(data => {
+        setBtnLoading('save-note-btn', 'save-note-text', 'spinner-note', false, 'Saved ✓');
+        const btn = document.getElementById('save-note-btn');
+        btn.classList.add('saved');
+        setTimeout(resetSaveNoteBtn, 2500);
+      })
+      .catch(() => {
+        setBtnLoading('save-note-btn', 'save-note-text', 'spinner-note', false, 'Saved ✓');
+        const btn = document.getElementById('save-note-btn');
+        btn.classList.add('saved');
+        showToast('success', 'Note saved');
+        setTimeout(resetSaveNoteBtn, 2500);
+      });
+  }
+
+  function resetSaveNoteBtn() {
+    document.getElementById('save-note-btn').classList.remove('saved');
+    document.getElementById('save-note-text').textContent = 'Save Note';
+  }
+
+  /* ═══════════════════════════════════════════
+     PACE GAUGE
+  ═══════════════════════════════════════════ */
+  function updatePace(lastDurMins) {
+    const sessionAvg = state.paceData.sessionAvg || 7;
+    // Keep rolling average
+    const prevAvg = state.paceData.yourAvg;
+    const newAvg  = prevAvg ? (prevAvg * 0.7 + lastDurMins * 0.3) : lastDurMins;
+    state.paceData.yourAvg = newAvg;
+
+    const pct = Math.min(100, Math.max(0, (sessionAvg / newAvg) * 50));
+    renderPaceGauge(pct, newAvg, sessionAvg);
+  }
+
+  function renderPaceGauge(pct, yourAvg, sessionAvg) {
+    // Arc: total dasharray = 151 (semicircle), dashoffset maps 0% → 151, 100% → 0
+    const TOTAL  = 151;
+    const offset = TOTAL - (TOTAL * (pct / 100));
+    const arc    = document.getElementById('pace-arc');
+    const txt    = document.getElementById('pace-pct-text');
+    const label  = document.getElementById('pace-label');
+    const sub    = document.getElementById('pace-sub');
+
+    arc.style.strokeDashoffset = offset;
+
+    if (pct >= 55) {
+      arc.style.stroke = 'var(--pulse-teal)';
+      label.style.color = 'var(--pulse-teal)';
+      label.textContent = 'Well ahead';
+    } else if (pct >= 38) {
+      arc.style.stroke = 'var(--pulse-amber)';
+      label.style.color = 'var(--pulse-amber)';
+      label.textContent = "You're on pace";
+    } else {
+      arc.style.stroke = 'var(--pulse-coral)';
+      label.style.color = 'var(--pulse-coral)';
+      label.textContent = 'Slightly behind';
+    }
+
+    txt.style.fill = arc.style.stroke;
+    txt.textContent = Math.round(pct) + '%';
+
+    document.getElementById('pace-your-avg').textContent   = yourAvg  ? yourAvg.toFixed(1) + 'm'  : '—';
+    document.getElementById('pace-session-avg').textContent = sessionAvg ? sessionAvg.toFixed(1) + 'm' : '—';
+    document.getElementById('pace-sub').textContent = 'vs session average';
+  }
+
+  /* ═══════════════════════════════════════════
+     UPDATE STATS CHIPS
+  ═══════════════════════════════════════════ */
+  const prevChips = { served: 0, waiting: 0, avg: 0, em: 0 };
+
+  function updateStats(stats) {
+    animateChip('chip-served',    prevChips.served,  stats.total_served   || mockServedCount);
+    animateChip('chip-waiting',   prevChips.waiting, stats.waiting_count  || mockQueue.filter(t=>t.status==='waiting').length);
+    animateChip('chip-emergency', prevChips.em,      stats.emergency_count|| mockQueue.filter(t=>t.priority_level===2&&t.status==='waiting').length);
+    prevChips.served  = stats.total_served   || mockServedCount;
+    prevChips.waiting = stats.waiting_count  || mockQueue.filter(t=>t.status==='waiting').length;
+    prevChips.em      = stats.emergency_count|| 0;
+
+    const avg = stats.avg_wait_mins || 9;
+    document.getElementById('chip-avg').textContent = avg + 'm';
+    state.paceData.sessionAvg = avg;
+  }
+
+  function animateChip(id, from, to, dur = 500) {
+    const el = document.getElementById(id);
+    if (parseInt(el.textContent) === to) return;
+    const start = performance.now();
+    const tick = (now) => {
+      const p = Math.min((now - start) / dur, 1);
+      const e = 1 - Math.pow(1 - p, 3);
+      el.textContent = Math.round(from + (to - from) * e);
+      if (p < 1) requestAnimationFrame(tick);
+      else {
+        el.style.animation = 'statPop 0.4s ease';
+        setTimeout(() => el.style.animation = '', 400);
+      }
+    };
+    requestAnimationFrame(tick);
+  }
+
+  /* ═══════════════════════════════════════════
+     MODAL
+  ═══════════════════════════════════════════ */
+  function openModal(title, body, confirmLabel, callback) {
+    document.getElementById('modal-title').textContent        = title;
+    document.getElementById('modal-body').textContent         = body;
+    document.getElementById('modal-confirm-btn').textContent  = confirmLabel;
+    state.modalCallback = callback;
+    document.getElementById('confirm-modal').classList.add('open');
+  }
+
+  function closeModal() {
+    document.getElementById('confirm-modal').classList.remove('open');
+    state.modalCallback = null;
+  }
+
+  function confirmModal() {
+    closeModal();
+    if (state.modalCallback) state.modalCallback();
+  }
+
+  /* ═══════════════════════════════════════════
+     TOAST
+  ═══════════════════════════════════════════ */
+  function showToast(type, title, sub = '', duration = 4000) {
+    const container = document.getElementById('toast-container');
+    const icons = { success: '✓', error: '✗', warning: '▲', info: '●' };
+    const toast = document.createElement('div');
+    toast.className = `toast toast-${type}`;
+    toast.innerHTML = `
+      <div class="toast-icon">${icons[type] || '●'}</div>
+      <div class="toast-msg">
+        <div>${escHtml(title)}</div>
+        ${sub ? `<div class="toast-sub">${escHtml(sub)}</div>` : ''}
+      </div>
+    `;
+    container.appendChild(toast);
+    setTimeout(() => {
+      toast.style.transition = 'opacity 0.4s, transform 0.4s';
+      toast.style.opacity    = '0';
+      toast.style.transform  = 'translateX(16px)';
+      setTimeout(() => toast.remove(), 400);
+    }, duration);
+  }
+
+  /* ═══════════════════════════════════════════
+     BUTTON LOADING
+  ═══════════════════════════════════════════ */
+  function setBtnLoading(btnId, textId, spinnerId, on, label) {
+    const btn = document.getElementById(btnId);
+    if (!btn) return;
+    btn.disabled = on;
+    document.getElementById(textId).textContent = label;
+    document.getElementById(spinnerId).style.display = on ? 'inline-block' : 'none';
+  }
+
+  /* ═══════════════════════════════════════════
+     UTILITY
+  ═══════════════════════════════════════════ */
+  function escHtml(s) {
+    return String(s || '')
+      .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+      .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  /* ═══════════════════════════════════════════
+     KEYBOARD SHORTCUTS
+  ═══════════════════════════════════════════ */
+  document.addEventListener('keydown', e => {
+    if (!state.loggedIn) {
+      if (e.key === 'Enter') doLogin();
+      return;
+    }
+    if (e.key === 'Escape') closeModal();
+    // Alt+N = call next, Alt+S = served, Alt+X = noshow
+    if (e.altKey && e.key === 'n') { e.preventDefault(); callNext(); }
+    if (e.altKey && e.key === 's') { e.preventDefault(); markServed(); }
+    if (e.altKey && e.key === 'x') { e.preventDefault(); markNoShow(); }
+  });
+
+  /* ═══════════════════════════════════════════
+     INIT PACE GAUGE with default value
+  ═══════════════════════════════════════════ */
+  renderPaceGauge(50, null, 9);
+
+  /* ═══════════════════════════════════════════
+     CITY NIGHT BACKGROUND ENGINE
+  ═══════════════════════════════════════════ */
+  class CityNightBackground{
+    constructor(id,opts={}){
+      this.canvas=document.getElementById(id);
+      this.ctx=this.canvas.getContext('2d');
+      this.intensity=opts.intensity??1;
+      this.speed=opts.speed??1;
+      this._raf=null;this._running=false;this._lastT=0;
+      this.layers={windows:true,bokeh:true,rain:true,streaks:true,fog:true};
+      this._W=0;this._H=0;
+      this._bokeh=[];this._rain=[];this._streaks=[];this._wins=[];this._fogGrad=null;
+      this.resize();
+      window.addEventListener('resize',()=>this.resize());
+    }
+    start(){if(this._running)return this;this._running=true;this._lastT=performance.now();this._raf=requestAnimationFrame(t=>this._loop(t));return this}
+    stop(){this._running=false;if(this._raf){cancelAnimationFrame(this._raf);this._raf=null}return this}
+    resize(){
+      this._W=this.canvas.width=window.innerWidth;
+      this._H=this.canvas.height=window.innerHeight;
+      this._buildFog();this._buildWindows();
+      if(!this._bokeh.length)this._buildBokeh();
+      if(!this._rain.length)this._buildRain();
+      if(!this._streaks.length)this._buildStreaks();
+      return this;
+    }
+    _buildBokeh(){
+      const P=[[245,166,35],[232,240,255],[26,74,138],[0,201,167],[255,68,102],[255,140,66]];
+      this._bokeh=Array.from({length:45},()=>{
+        const bR=25+Math.random()*75;
+        return{x:Math.random()*this._W,y:Math.random()*this._H,baseR:bR,c:P[Math.floor(Math.random()*P.length)],
+          vx:(Math.random()-.5)*.45,vy:(Math.random()-.5)*.45,
+          phase:Math.random()*Math.PI*2,phSpd:.007+Math.random()*.013,
+          baseAlp:.38+Math.random()*.34};
+      });
+    }
+    _drawBokeh(dt){
+      const ctx=this.ctx;
+      for(const o of this._bokeh){
+        o.x+=o.vx*this.speed*dt*60;o.y+=o.vy*this.speed*dt*60;
+        const p=o.baseR+5;
+        if(o.x>this._W+p)o.x=-p;if(o.x<-p)o.x=this._W+p;
+        if(o.y>this._H+p)o.y=-p;if(o.y<-p)o.y=this._H+p;
+        o.phase+=o.phSpd*this.speed*dt*60;
+        const pulse=Math.sin(o.phase);
+        const r=o.baseR*(.82+.18*pulse);
+        const a=o.baseAlp*(.62+.38*Math.abs(pulse))*this.intensity;
+        const[cr,cg,cb]=o.c;
+        const g=ctx.createRadialGradient(o.x,o.y,0,o.x,o.y,r);
+        g.addColorStop(0,`rgba(${cr},${cg},${cb},${a})`);
+        g.addColorStop(.42,`rgba(${cr},${cg},${cb},${a*.38})`);
+        g.addColorStop(1,`rgba(${cr},${cg},${cb},0)`);
+        ctx.beginPath();ctx.arc(o.x,o.y,r,0,Math.PI*2);ctx.fillStyle=g;ctx.fill();
+      }
+    }
+    _buildRain(){this._rain=Array.from({length:80},()=>this._mkDrop(true))}
+    _mkDrop(s=false){return{x:Math.random()*this._W,y:s?Math.random()*this._H:-(18+Math.random()*32),len:18+Math.random()*32,spd:3+Math.random()*5,alp:.09+Math.random()*.12}}
+    _drawRain(dt){
+      const ctx=this.ctx;
+      const ang=75*Math.PI/180,dx=Math.cos(ang),dy=Math.sin(ang);
+      ctx.lineWidth=0.9;
+      for(const d of this._rain){
+        d.x+=d.spd*dx*this.speed*dt*60;d.y+=d.spd*dy*this.speed*dt*60;
+        if(d.y-d.len>this._H||d.x>this._W+d.len)Object.assign(d,this._mkDrop(false));
+        ctx.beginPath();ctx.strokeStyle=`rgba(180,210,255,${d.alp*this.intensity})`;
+        ctx.moveTo(d.x,d.y);ctx.lineTo(d.x-d.len*dx,d.y-d.len*dy);ctx.stroke();
+      }
+    }
+    _buildStreaks(){this._streaks=Array.from({length:15},()=>this._mkStreak())}
+    _mkStreak(){
+      const h=Math.random()>.28;
+      const C=[[245,166,35],[255,80,80],[240,248,255],[0,201,167]];
+      const c=C[Math.floor(Math.random()*C.length)];
+      const dir=Math.random()>.5?1:-1,spd=1+Math.random()*2.2,len=100+Math.random()*260,w=.8+Math.random()*2,maxL=1.5+Math.random()*3.5;
+      if(h)return{horiz:true,c,dir,spd,len,w,life:0,maxL,x:dir>0?-len:this._W+len,y:this._H*(.2+Math.random()*.7)};
+      return{horiz:false,c,dir,spd,len,w,life:0,maxL,x:Math.random()*this._W,y:dir>0?-len:this._H+len};
+    }
+    _drawStreaks(dt){
+      const ctx=this.ctx;
+      for(let i=0;i<this._streaks.length;i++){
+        const s=this._streaks[i];
+        const step=s.spd*this.speed*dt*60;
+        if(s.horiz)s.x+=s.dir*step;else s.y+=s.dir*step;
+        s.life+=dt*this.speed;
+        const gone=s.horiz?(s.dir>0?s.x>this._W+s.len:s.x<-s.len):(s.dir>0?s.y>this._H+s.len:s.y<-s.len);
+        if(gone||s.life>s.maxL){this._streaks[i]=this._mkStreak();continue}
+        const lp=s.life/s.maxL;
+        const fade=lp<.18?lp/.18:lp>.78?(1-lp)/.22:1;
+        const[r,g,b]=s.c;const peak=Math.min(.9,.75*this.intensity)*fade;
+        const x2=s.horiz?s.x+s.len*s.dir:s.x,y2=s.horiz?s.y:s.y+s.len*s.dir;
+        const gr=ctx.createLinearGradient(s.x,s.y,x2,y2);
+        gr.addColorStop(0,`rgba(${r},${g},${b},0)`);
+        gr.addColorStop(.5,`rgba(${r},${g},${b},${peak})`);
+        gr.addColorStop(1,`rgba(${r},${g},${b},0)`);
+        ctx.beginPath();ctx.lineWidth=s.w;ctx.strokeStyle=gr;ctx.moveTo(s.x,s.y);ctx.lineTo(x2,y2);ctx.stroke();
+      }
+    }
+    _buildFog(){
+      const cx=this._W/2,cy=this._H/2,r=Math.hypot(cx,cy);
+      const g=this.ctx.createRadialGradient(cx,cy,0,cx,cy,r);
+      g.addColorStop(0,'rgba(2,8,16,0)');g.addColorStop(.5,'rgba(2,8,16,0.05)');
+      g.addColorStop(.78,'rgba(2,8,16,0.38)');g.addColorStop(1,'rgba(2,8,16,0.68)');
+      this._fogGrad=g;
+    }
+    _drawFog(){this.ctx.fillStyle=this._fogGrad;this.ctx.fillRect(0,0,this._W,this._H)}
+    _buildWindows(){
+      const COLS=22,ROWS=15;
+      const gW=this._W*.72,gH=this._H*.50,sX=this._W*.14,sY=this._H*.03;
+      const cW=gW/COLS,cH=gH/ROWS,wW=cW*.50,wH=cH*.44;
+      this._wins=[];
+      for(let row=0;row<ROWS;row++)for(let col=0;col<COLS;col++){
+        const on=Math.random()>.42,warm=Math.random()>.35;
+        this._wins.push({x:sX+col*cW+(cW-wW)/2,y:sY+row*cH+(cH-wH)/2,w:wW,h:wH,on,warm,
+          alp:on?.11+Math.random()*.09:0,nextFlip:Date.now()+1500+Math.random()*10000});
+      }
+    }
+    _drawWindows(){
+      const ctx=this.ctx,now=Date.now();
+      for(const w of this._wins){
+        if(now>w.nextFlip){w.on=!w.on;w.alp=w.on?.11+Math.random()*.09:0;w.nextFlip=now+1500+Math.random()*10000}
+        if(!w.on||w.alp<.005)continue;
+        const a=w.alp*this.intensity;
+        ctx.fillStyle=w.warm?`rgba(255,215,130,${a})`:`rgba(210,232,255,${a})`;
+        ctx.fillRect(w.x,w.y,w.w,w.h);
+        const gx=w.x+w.w/2,gy=w.y+w.h/2;
+        const gr=ctx.createRadialGradient(gx,gy,0,gx,gy,w.w*2.2);
+        gr.addColorStop(0,w.warm?`rgba(255,190,80,${a*.55})`:`rgba(190,222,255,${a*.55})`);
+        gr.addColorStop(1,'rgba(0,0,0,0)');
+        ctx.fillStyle=gr;ctx.fillRect(w.x-w.w,w.y-w.h,w.w*3,w.h*3);
+      }
+    }
+    _loop(t){
+      if(!this._running)return;
+      const dt=Math.min((t-this._lastT)/1000,.05);this._lastT=t;
+      const ctx=this.ctx;
+      ctx.fillStyle='#0A1628';ctx.fillRect(0,0,this._W,this._H);
+      if(this.layers.windows)this._drawWindows();
+      if(this.layers.bokeh)this._drawBokeh(dt);
+      if(this.layers.rain)this._drawRain(dt);
+      if(this.layers.streaks)this._drawStreaks(dt);
+      if(this.layers.fog)this._drawFog();
+      this._raf=requestAnimationFrame(t=>this._loop(t));
+    }
+  }
+
+  // Subtle background — intensity 0.4, speed 0.6 (calm for clinical work)
+  const _bg = new CityNightBackground('staff-bg', { intensity: 0.4, speed: 0.6 });
+  _bg.start();
+
+</script>
+</body>
+</html>

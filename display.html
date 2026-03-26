@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>PulseFlow — Waiting Room Display</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=DM+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet"/>
+<style>
+/* ── TOKENS ──────────────────────────────────────────────────────── */
+:root{
+  --navy:#0A1628;--deep:#111E35;--surface:#1A2845;
+  --amber:#F5A623;--coral:#FF6B6B;--teal:#00C9A7;
+  --white:#F0F4FF;--muted:#8899AA;
+  --border:rgba(255,255,255,0.08);--glass:rgba(255,255,255,0.05);
+  --font-d:'Playfair Display',Georgia,serif;
+  --font-b:'DM Sans',system-ui,sans-serif;
+  --font-m:'JetBrains Mono','Courier New',monospace;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;font-family:var(--font-b);background:var(--navy);
+  color:var(--white);overflow:hidden;font-size:16px;line-height:1.5}
+
+/* ── CANVAS LAYER 0 ──────────────────────────────────────────────── */
+#display-bg{position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;display:block}
+
+/* ── VIGNETTE LAYER 1 ────────────────────────────────────────────── */
+.vignette{
+  position:fixed;inset:0;z-index:1;pointer-events:none;
+  background:radial-gradient(ellipse at 50% 50%,
+    transparent 0%,transparent 40%,
+    rgba(2,8,16,0.28) 70%,rgba(2,8,16,0.60) 100%);
+}
+
+/* ── FILM GRAIN LAYER 2 ──────────────────────────────────────────── */
+.grain{
+  position:fixed;inset:0;z-index:2;pointer-events:none;opacity:0.022;
+  background-image:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='200' height='200' filter='url(%23n)'/></svg>");
+  background-size:200px 200px;animation:grainAnim 0.5s steps(2) infinite;
+}
+@keyframes grainAnim{
+  0%{background-position:0 0}25%{background-position:-40px -20px}
+  50%{background-position:20px -40px}75%{background-position:-20px 30px}
+}
+
+/* ── KEYFRAMES ───────────────────────────────────────────────────── */
+@keyframes flipOut{0%{transform:rotateX(0);opacity:1}100%{transform:rotateX(90deg);opacity:0}}
+@keyframes flipIn {0%{transform:rotateX(-90deg);opacity:0}100%{transform:rotateX(0);opacity:1}}
+@keyframes drawLine{from{width:0%;opacity:0}5%{opacity:1}100%{width:100%;opacity:1}}
+@keyframes underlinePulse{0%,100%{width:120px;opacity:1}50%{width:220px;opacity:0.8}}
+@keyframes fadeSlideIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+@keyframes slideInRight{from{opacity:0;transform:translateX(32px)}to{opacity:1;transform:translateX(0)}}
+@keyframes coralPulse{0%,100%{box-shadow:0 0 0 0 rgba(255,107,107,0),inset 0 0 0 1px rgba(255,107,107,0.3)}
+  50%{box-shadow:0 0 0 12px rgba(255,107,107,0),inset 0 0 0 1px rgba(255,107,107,0.7)}}
+@keyframes amberGlow{0%,100%{box-shadow:0 0 0 0 rgba(245,166,35,0)}
+  50%{box-shadow:0 0 0 8px rgba(245,166,35,0)}}
+@keyframes statPop{0%{transform:scale(1)}50%{transform:scale(1.14)}100%{transform:scale(1)}}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0.2}}
+@keyframes livePulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:0.3;transform:scale(0.6)}}
+@keyframes tickerScroll{0%{transform:translateX(100vw)}100%{transform:translateX(-100%)}}
+@keyframes shimmerSweep{0%,100%{opacity:0.5}50%{opacity:1}}
+
+/* ── DISPLAY SHELL (z-index 3) ───────────────────────────────────── */
+.shell{position:relative;z-index:3;width:100%;height:100vh;display:flex;flex-direction:column}
+
+/* ── TOP STATUS BAR ──────────────────────────────────────────────── */
+.status-bar{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:16px 48px;border-bottom:1px solid var(--border);
+  background:rgba(8,18,34,0.80);backdrop-filter:blur(24px);flex-shrink:0;
+}
+.logo-bar{display:flex;align-items:center;gap:12px}
+.logo-ecg{width:36px;height:22px}
+.logo-text{font-family:var(--font-d);font-size:26px;font-weight:700;color:var(--amber)}
+.logo-dot{width:8px;height:8px;border-radius:50%;background:var(--amber);
+  box-shadow:0 0 8px rgba(245,166,35,0.7);animation:livePulse 2s ease-in-out infinite}
+.clinic-name{font-size:15px;color:var(--muted);padding-left:20px;
+  border-left:1px solid var(--border);margin-left:8px}
+.status-center{display:flex;align-items:center;gap:32px}
+.status-tag{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted)}
+.status-dot{width:8px;height:8px;border-radius:50%;background:var(--teal);animation:blink 2s ease-in-out infinite}
+.status-dot.offline{background:var(--coral)}
+.clock-wrap{text-align:right}
+.status-time{font-family:var(--font-m);font-size:24px;font-weight:600;color:var(--white);letter-spacing:0.06em}
+.status-date{font-size:13px;color:var(--muted);margin-top:2px}
+
+/* ── MAIN CONTENT — CSS GRID ─────────────────────────────────────── */
+.main-content{flex:1;display:grid;grid-template-columns:62% 38%;overflow:hidden}
+
+/* ── LEFT: NOW SERVING ───────────────────────────────────────────── */
+.col-serving{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:40px 56px;border-right:1px solid var(--border);position:relative;overflow:hidden;
+}
+.serving-glow{
+  position:absolute;width:600px;height:600px;border-radius:50%;
+  background:radial-gradient(circle,rgba(245,166,35,0.13) 0%,transparent 65%);
+  top:50%;left:50%;transform:translate(-50%,-50%);
+  pointer-events:none;transition:all 0.6s ease;animation:shimmerSweep 4s ease-in-out infinite;
+}
+.serving-glow.emergency{background:radial-gradient(circle,rgba(255,107,107,0.15) 0%,transparent 65%)}
+
+.now-serving-label{
+  font-family:var(--font-b);font-size:clamp(13px,1.4vw,17px);
+  font-weight:700;letter-spacing:0.3em;text-transform:uppercase;
+  color:var(--muted);margin-bottom:20px;
+}
+
+/* Flip stage */
+.flip-stage{
+  perspective:600px;perspective-origin:50% 50%;
+  display:flex;align-items:center;justify-content:center;
+  margin-bottom:20px;position:relative;
+}
+.flip-number{
+  font-family:var(--font-d);font-size:clamp(120px,15vw,180px);
+  font-weight:900;color:var(--amber);line-height:1;letter-spacing:-4px;
+  transform-style:preserve-3d;display:block;transform-origin:50% 50%;
+  will-change:transform,opacity;
+  text-shadow:0 0 80px rgba(245,166,35,0.35),0 0 160px rgba(245,166,35,0.15);
+}
+.flip-number.is-emergency{
+  color:var(--coral);
+  text-shadow:0 0 80px rgba(255,107,107,0.4),0 0 160px rgba(255,107,107,0.2);
+}
+.flip-number.flip-out{animation:flipOut 0.25s ease-in forwards}
+.flip-number.flip-in {animation:flipIn  0.25s ease-out forwards}
+
+/* Underline — pulses width rather than just drawing once */
+.serving-underline-wrap{
+  height:4px;background:rgba(255,255,255,0.05);border-radius:9999px;
+  overflow:visible;margin-bottom:28px;position:relative;
+  width:clamp(120px,30vw,500px);
+}
+.serving-underline{
+  position:absolute;top:0;left:50%;transform:translateX(-50%);
+  height:4px;width:0%;
+  background:linear-gradient(90deg,transparent,var(--amber),transparent);
+  border-radius:9999px;
+  box-shadow:0 0 16px rgba(245,166,35,0.6),0 0 32px rgba(245,166,35,0.3);
+  animation:drawLine 0.8s ease-out forwards;
+}
+.serving-underline.emergency{
+  background:linear-gradient(90deg,transparent,var(--coral),transparent);
+  box-shadow:0 0 16px rgba(255,107,107,0.6),0 0 32px rgba(255,107,107,0.3);
+}
+
+.serving-meta{display:flex;flex-direction:column;align-items:center;gap:14px;animation:fadeSlideIn 0.5s ease 0.35s both}
+.serving-name{font-size:clamp(17px,2.2vw,26px);font-weight:400;color:var(--white);opacity:0.7}
+.serving-room{font-size:clamp(13px,1.4vw,16px);color:var(--muted);letter-spacing:0.06em}
+
+/* ── RIGHT: UP NEXT ──────────────────────────────────────────────── */
+.col-next{display:flex;flex-direction:column;padding:36px 36px 24px;overflow:hidden}
+.up-next-label{
+  font-size:clamp(11px,1.1vw,14px);font-weight:700;letter-spacing:0.3em;
+  text-transform:uppercase;color:var(--muted);margin-bottom:18px;flex-shrink:0;
+}
+
+/* Queue cards */
+.next-cards{display:flex;flex-direction:column;gap:12px;margin-bottom:24px;flex:1;overflow:hidden}
+.next-card{
+  background:rgba(255,255,255,0.04);border:1px solid var(--border);
+  border-radius:16px;padding:18px 22px;display:flex;align-items:center;gap:18px;
+  backdrop-filter:blur(16px);transition:all 0.3s ease;position:relative;overflow:hidden;
+}
+.next-card::before{
+  content:'';position:absolute;left:0;top:0;bottom:0;width:3px;border-radius:0 3px 3px 0;
+  background:var(--muted);
+}
+.next-card.priority{border-color:rgba(245,166,35,0.22);background:rgba(245,166,35,0.05)}
+.next-card.priority::before{background:var(--amber);box-shadow:0 0 8px rgba(245,166,35,0.5)}
+.next-card.emergency{border-color:rgba(255,107,107,0.30);background:rgba(255,107,107,0.07);animation:coralPulse 2s infinite}
+.next-card.emergency::before{background:var(--coral);box-shadow:0 0 8px rgba(255,107,107,0.6)}
+.next-card:nth-child(1){animation:slideInRight 0.4s ease 0.05s both}
+.next-card:nth-child(2){animation:slideInRight 0.4s ease 0.15s both}
+.next-card:nth-child(3){animation:slideInRight 0.4s ease 0.25s both}
+.next-pos{font-family:var(--font-m);font-size:clamp(18px,2.5vw,32px);font-weight:600;color:var(--muted);min-width:30px;text-align:center;flex-shrink:0}
+.next-info{flex:1;min-width:0}
+.next-ticket{font-family:var(--font-m);font-size:clamp(22px,3vw,40px);font-weight:600;color:var(--white);line-height:1}
+.next-card.priority  .next-ticket{color:var(--amber)}
+.next-card.emergency .next-ticket{color:var(--coral)}
+.next-wait{font-size:clamp(11px,1.1vw,14px);color:var(--muted);margin-top:4px}
+.next-badge-wrap{flex-shrink:0}
+
+/* Badge */
+.badge{display:inline-flex;align-items:center;gap:5px;padding:5px 12px;
+  border-radius:9999px;font-size:clamp(10px,1vw,13px);font-weight:700;letter-spacing:0.04em}
+.badge-priority {background:rgba(245,166,35,0.15);color:var(--amber);border:1px solid rgba(245,166,35,0.3)}
+.badge-emergency{background:rgba(255,107,107,0.15);color:var(--coral);border:1px solid rgba(255,107,107,0.35)}
+.badge-regular  {background:var(--glass);color:var(--muted);border:1px solid var(--border)}
+
+/* Empty state */
+.next-empty{
+  background:var(--glass);border:1px dashed var(--border);border-radius:16px;
+  padding:28px 24px;text-align:center;color:var(--muted);font-size:15px;
+}
+
+/* Stats */
+.stats-divider{height:1px;background:var(--border);margin-bottom:18px;flex-shrink:0}
+.stats-label{
+  font-size:11px;font-weight:700;letter-spacing:0.25em;text-transform:uppercase;
+  color:var(--muted);margin-bottom:14px;flex-shrink:0;
+}
+.stats-row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;flex-shrink:0}
+.stat-box{
+  background:rgba(17,30,53,0.75);border:1px solid var(--border);border-radius:14px;
+  padding:14px 10px;text-align:center;position:relative;overflow:hidden;
+  backdrop-filter:blur(12px);
+}
+.stat-box::before{
+  content:'';position:absolute;top:0;left:0;width:100%;height:2px;
+  background:var(--amber);border-radius:9999px;
+}
+.stat-box.teal::before {background:var(--teal)}
+.stat-box.coral::before{background:var(--coral)}
+.stat-val{
+  font-family:var(--font-d);font-size:clamp(22px,2.8vw,36px);font-weight:700;
+  color:var(--amber);line-height:1;margin-bottom:4px;display:block;transition:color 0.3s;
+}
+.stat-box.teal  .stat-val{color:var(--teal)}
+.stat-box.coral .stat-val{color:var(--coral)}
+.stat-name{font-size:clamp(9px,0.9vw,12px);color:var(--muted);text-transform:uppercase;letter-spacing:0.08em;font-weight:600}
+
+/* ── BOTTOM TICKER ───────────────────────────────────────────────── */
+.ticker-bar{
+  border-top:1px solid var(--border);background:rgba(8,18,34,0.85);
+  backdrop-filter:blur(20px);padding:11px 48px;
+  display:flex;align-items:center;gap:28px;flex-shrink:0;overflow:hidden;
+}
+.ticker-label{
+  font-size:11px;font-weight:700;color:var(--amber);letter-spacing:0.15em;
+  text-transform:uppercase;white-space:nowrap;flex-shrink:0;
+  display:flex;align-items:center;gap:8px;
+}
+.ticker-label::after{content:'';width:1px;height:16px;background:var(--border);margin-left:4px}
+.ticker-track{flex:1;overflow:hidden;position:relative;height:20px}
+.ticker-content{
+  display:flex;align-items:center;gap:56px;position:absolute;white-space:nowrap;
+  animation:tickerScroll 42s linear infinite;
+  font-size:13px;color:var(--muted);
+}
+.ticker-item{display:inline-flex;align-items:center;gap:10px}
+.ticker-dot{width:4px;height:4px;border-radius:50%;background:var(--amber);flex-shrink:0;display:inline-block}
+
+/* ── IDLE STATE ──────────────────────────────────────────────────── */
+.idle-number{
+  font-family:var(--font-d);font-size:clamp(80px,12vw,140px);font-weight:900;
+  color:rgba(136,153,170,0.25);line-height:1;letter-spacing:-4px;
+}
+.idle-label{font-size:clamp(16px,1.8vw,22px);color:var(--muted);text-align:center;margin-top:12px}
+</style>
+</head>
+<body>
+
+<!-- LAYER 0: Canvas -->
+<canvas id="display-bg"></canvas>
+<!-- LAYER 1: Vignette -->
+<div class="vignette"></div>
+<!-- LAYER 2: Film grain -->
+<div class="grain"></div>
+
+<!-- LAYER 3: Display UI -->
+<div class="shell">
+
+  <!-- STATUS BAR -->
+  <header class="status-bar">
+    <div class="logo-bar">
+      <svg class="logo-ecg" viewBox="0 0 36 22" fill="none">
+        <polyline points="0,11 6,11 9,11 12,2 17,20 21,5 24,11 30,11 33,11 36,11"
+          stroke="#F5A623" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <span class="logo-text">PulseFlow</span>
+      <span class="logo-dot"></span>
+      <span class="clinic-name">Kigali Health Centre</span>
+    </div>
+
+    <div class="status-center">
+      <div class="status-tag">
+        <div class="status-dot" id="connection-dot"></div>
+        <span id="connection-label">Live</span>
+      </div>
+      <div class="status-tag">
+        <span>Session:</span>
+        <span style="color:var(--white);font-weight:600;margin-left:4px" id="bar-session">Morning</span>
+      </div>
+    </div>
+
+    <div class="clock-wrap">
+      <div class="status-time" id="clock">--:--</div>
+      <div class="status-date" id="date-label"></div>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT -->
+  <div class="main-content">
+
+    <!-- LEFT: NOW SERVING -->
+    <section class="col-serving" id="col-serving">
+      <div class="serving-glow" id="serving-glow"></div>
+
+      <div class="now-serving-label">N O W &nbsp; S E R V I N G</div>
+
+      <div class="flip-stage">
+        <span class="flip-number" id="serving-number">—</span>
+      </div>
+
+      <div class="serving-underline-wrap">
+        <div class="serving-underline" id="serving-underline"></div>
+      </div>
+
+      <div class="serving-meta">
+        <div class="serving-name" id="serving-patient-name"></div>
+        <div class="serving-room" id="serving-room-text"></div>
+        <div id="serving-badge-wrap"></div>
+      </div>
+    </section>
+
+    <!-- RIGHT: UP NEXT + STATS -->
+    <section class="col-next">
+
+      <div class="up-next-label">U P &nbsp; N E X T</div>
+
+      <div class="next-cards" id="next-cards">
+        <div class="next-empty">Queue loading…</div>
+      </div>
+
+      <div class="stats-divider"></div>
+      <div class="stats-label">Today's Session</div>
+      <div class="stats-row">
+        <div class="stat-box teal">
+          <span class="stat-val" id="stat-served">0</span>
+          <div class="stat-name">Served</div>
+        </div>
+        <div class="stat-box">
+          <span class="stat-val" id="stat-waiting">0</span>
+          <div class="stat-name">Waiting</div>
+        </div>
+        <div class="stat-box coral">
+          <span class="stat-val" id="stat-avg">0m</span>
+          <div class="stat-name">Avg Wait</div>
+        </div>
+      </div>
+
+    </section>
+  </div>
+
+  <!-- BOTTOM TICKER -->
+  <div class="ticker-bar">
+    <span class="ticker-label">Info</span>
+    <div class="ticker-track">
+      <div class="ticker-content" id="ticker-content">
+        <span class="ticker-item"><span class="ticker-dot"></span> Welcome to Kigali Health Centre · Murakaza neza</span>
+        <span class="ticker-item"><span class="ticker-dot"></span> Please listen for your number to be called</span>
+        <span class="ticker-item"><span class="ticker-dot"></span> Priority given to emergencies, elderly, and pregnant patients</span>
+        <span class="ticker-item"><span class="ticker-dot"></span> Keep your ticket number visible at all times</span>
+        <span class="ticker-item"><span class="ticker-dot"></span> If you need assistance, please speak to a member of staff</span>
+        <span class="ticker-item"><span class="ticker-dot"></span> Fata inomero yawe kuri kiosk hafi y'irembo · Murakoze guhitamo PulseFlow</span>
+        <span class="ticker-item"><span class="ticker-dot"></span> Emergency patients are always seen first · Indwara z'emergency zitangira mbere</span>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ════════════════════════════════════════════════════════════════════
+//  CityNightBackground — Canvas Engine
+// ════════════════════════════════════════════════════════════════════
+class CityNightBackground{
+  constructor(id,opts={}){
+    this.canvas=document.getElementById(id);this.ctx=this.canvas.getContext('2d');
+    this.intensity=opts.intensity??1;this.speed=opts.speed??1;
+    this._raf=null;this._running=false;this._lastT=0;this._fCount=0;this._fTimer=0;
+    this.layers={windows:true,bokeh:true,rain:true,streaks:true,fog:true};
+    this._W=0;this._H=0;this._bokeh=[];this._rain=[];this._streaks=[];this._wins=[];this._fogGrad=null;
+    this.resize();window.addEventListener('resize',()=>this.resize());
+  }
+  start(){if(this._running)return this;this._running=true;this._lastT=this._fTimer=performance.now();this._raf=requestAnimationFrame(t=>this._loop(t));return this}
+  stop(){this._running=false;if(this._raf){cancelAnimationFrame(this._raf);this._raf=null}return this}
+  resize(){
+    this._W=this.canvas.width=window.innerWidth;this._H=this.canvas.height=window.innerHeight;
+    this._buildFog();this._buildWindows();
+    if(!this._bokeh.length)this._buildBokeh();
+    if(!this._rain.length)this._buildRain();
+    if(!this._streaks.length)this._buildStreaks();
+    return this;
+  }
+  _buildBokeh(){
+    const P=[[245,166,35],[232,240,255],[26,74,138],[0,201,167],[255,68,102],[255,140,66]];
+    this._bokeh=Array.from({length:45},()=>{const bR=30+Math.random()*90;return{x:Math.random()*this._W,y:Math.random()*this._H,baseR:bR,c:P[Math.floor(Math.random()*P.length)],vx:(Math.random()-.5)*.5,vy:(Math.random()-.5)*.5,phase:Math.random()*Math.PI*2,phSpd:.007+Math.random()*.013,baseAlp:.42+Math.random()*.38}});
+  }
+  _drawBokeh(dt){
+    const ctx=this.ctx;
+    for(const o of this._bokeh){
+      o.x+=o.vx*this.speed*dt*60;o.y+=o.vy*this.speed*dt*60;
+      const p=o.baseR+5;
+      if(o.x>this._W+p)o.x=-p;if(o.x<-p)o.x=this._W+p;
+      if(o.y>this._H+p)o.y=-p;if(o.y<-p)o.y=this._H+p;
+      o.phase+=o.phSpd*this.speed*dt*60;
+      const pulse=Math.sin(o.phase),r=o.baseR*(.82+.18*pulse),a=o.baseAlp*(.62+.38*Math.abs(pulse))*this.intensity;
+      const[cr,cg,cb]=o.c,g=ctx.createRadialGradient(o.x,o.y,0,o.x,o.y,r);
+      g.addColorStop(0,`rgba(${cr},${cg},${cb},${a})`);g.addColorStop(.42,`rgba(${cr},${cg},${cb},${a*.38})`);g.addColorStop(1,`rgba(${cr},${cg},${cb},0)`);
+      ctx.beginPath();ctx.arc(o.x,o.y,r,0,Math.PI*2);ctx.fillStyle=g;ctx.fill();
+    }
+  }
+  _buildRain(){this._rain=Array.from({length:80},()=>this._mkDrop(true))}
+  _mkDrop(s=false){return{x:Math.random()*this._W,y:s?Math.random()*this._H:-(18+Math.random()*32),len:18+Math.random()*32,spd:3+Math.random()*5,alp:.08+Math.random()*.11}}
+  _drawRain(dt){
+    const ctx=this.ctx,ang=75*Math.PI/180,dx=Math.cos(ang),dy=Math.sin(ang);ctx.lineWidth=0.9;
+    for(const d of this._rain){
+      d.x+=d.spd*dx*this.speed*dt*60;d.y+=d.spd*dy*this.speed*dt*60;
+      if(d.y-d.len>this._H||d.x>this._W+d.len)Object.assign(d,this._mkDrop(false));
+      ctx.beginPath();ctx.strokeStyle=`rgba(180,210,255,${d.alp*this.intensity})`;
+      ctx.moveTo(d.x,d.y);ctx.lineTo(d.x-d.len*dx,d.y-d.len*dy);ctx.stroke();
+    }
+  }
+  _buildStreaks(){this._streaks=Array.from({length:15},()=>this._mkStreak())}
+  _mkStreak(){
+    const h=Math.random()>.28,C=[[245,166,35],[255,80,80],[240,248,255],[0,201,167]];
+    const c=C[Math.floor(Math.random()*C.length)],dir=Math.random()>.5?1:-1,spd=1+Math.random()*2.2,len=100+Math.random()*260,w=.8+Math.random()*2,maxL=1.5+Math.random()*3.5;
+    if(h)return{horiz:true,c,dir,spd,len,w,life:0,maxL,x:dir>0?-len:this._W+len,y:this._H*(.2+Math.random()*.7)};
+    return{horiz:false,c,dir,spd,len,w,life:0,maxL,x:Math.random()*this._W,y:dir>0?-len:this._H+len};
+  }
+  _drawStreaks(dt){
+    const ctx=this.ctx;
+    for(let i=0;i<this._streaks.length;i++){
+      const s=this._streaks[i],step=s.spd*this.speed*dt*60;
+      if(s.horiz)s.x+=s.dir*step;else s.y+=s.dir*step;s.life+=dt*this.speed;
+      const gone=s.horiz?(s.dir>0?s.x>this._W+s.len:s.x<-s.len):(s.dir>0?s.y>this._H+s.len:s.y<-s.len);
+      if(gone||s.life>s.maxL){this._streaks[i]=this._mkStreak();continue}
+      const lp=s.life/s.maxL,fade=lp<.18?lp/.18:lp>.78?(1-lp)/.22:1;
+      const[r,g,b]=s.c,peak=Math.min(.9,.75*this.intensity)*fade;
+      const x2=s.horiz?s.x+s.len*s.dir:s.x,y2=s.horiz?s.y:s.y+s.len*s.dir;
+      const gr=ctx.createLinearGradient(s.x,s.y,x2,y2);
+      gr.addColorStop(0,`rgba(${r},${g},${b},0)`);gr.addColorStop(.5,`rgba(${r},${g},${b},${peak})`);gr.addColorStop(1,`rgba(${r},${g},${b},0)`);
+      ctx.beginPath();ctx.lineWidth=s.w;ctx.strokeStyle=gr;ctx.moveTo(s.x,s.y);ctx.lineTo(x2,y2);ctx.stroke();
+    }
+  }
+  _buildFog(){
+    const cx=this._W/2,cy=this._H/2,r=Math.hypot(cx,cy),g=this.ctx.createRadialGradient(cx,cy,0,cx,cy,r);
+    g.addColorStop(0,'rgba(2,8,16,0)');g.addColorStop(.5,'rgba(2,8,16,0.04)');g.addColorStop(.78,'rgba(2,8,16,0.35)');g.addColorStop(1,'rgba(2,8,16,0.65)');this._fogGrad=g;
+  }
+  _drawFog(){this.ctx.fillStyle=this._fogGrad;this.ctx.fillRect(0,0,this._W,this._H)}
+  _buildWindows(){
+    const COLS=22,ROWS=15,gW=this._W*.72,gH=this._H*.50,sX=this._W*.14,sY=this._H*.03;
+    const cW=gW/COLS,cH=gH/ROWS,wW=cW*.50,wH=cH*.44;this._wins=[];
+    for(let row=0;row<ROWS;row++)for(let col=0;col<COLS;col++){
+      const on=Math.random()>.42,warm=Math.random()>.35;
+      this._wins.push({x:sX+col*cW+(cW-wW)/2,y:sY+row*cH+(cH-wH)/2,w:wW,h:wH,on,warm,
+        alp:on?.11+Math.random()*.09:0,nextFlip:Date.now()+1500+Math.random()*10000});
+    }
+  }
+  _drawWindows(){
+    const ctx=this.ctx,now=Date.now();
+    for(const w of this._wins){
+      if(now>w.nextFlip){w.on=!w.on;w.alp=w.on?.11+Math.random()*.09:0;w.nextFlip=now+1500+Math.random()*10000}
+      if(!w.on||w.alp<.005)continue;
+      const a=w.alp*this.intensity;
+      ctx.fillStyle=w.warm?`rgba(255,215,130,${a})`:`rgba(210,232,255,${a})`;ctx.fillRect(w.x,w.y,w.w,w.h);
+      const gx=w.x+w.w/2,gy=w.y+w.h/2,gr=ctx.createRadialGradient(gx,gy,0,gx,gy,w.w*2.2);
+      gr.addColorStop(0,w.warm?`rgba(255,190,80,${a*.55})`:`rgba(190,222,255,${a*.55})`);gr.addColorStop(1,'rgba(0,0,0,0)');
+      ctx.fillStyle=gr;ctx.fillRect(w.x-w.w,w.y-w.h,w.w*3,w.h*3);
+    }
+  }
+  _loop(t){
+    if(!this._running)return;
+    const dt=Math.min((t-this._lastT)/1000,.05);this._lastT=t;
+    this._fCount++;if(t-this._fTimer>=1000){this._fCount=0;this._fTimer=t}
+    const ctx=this.ctx;ctx.fillStyle='#0A1628';ctx.fillRect(0,0,this._W,this._H);
+    if(this.layers.windows)this._drawWindows();if(this.layers.bokeh)this._drawBokeh(dt);
+    if(this.layers.rain)this._drawRain(dt);if(this.layers.streaks)this._drawStreaks(dt);
+    if(this.layers.fog)this._drawFog();this._raf=requestAnimationFrame(t=>this._loop(t));
+  }
+}
+
+// Init at intensity 1.2 — more dramatic for the big TV screen
+const _bg = new CityNightBackground('display-bg', { intensity: 1.2, speed: 0.95 });
+_bg.start();
+
+// ════════════════════════════════════════════════════════════════════
+//  STATE
+// ════════════════════════════════════════════════════════════════════
+const state = {
+  serving: null, nextQueue: [],
+  stats: { served: 0, waiting: 0, avg_wait: 0 },
+  lastServedNumber: null, connected: true,
+};
+
+// ════════════════════════════════════════════════════════════════════
+//  CLOCK & DATE
+// ════════════════════════════════════════════════════════════════════
+function updateClock() {
+  const now  = new Date();
+  const h    = String(now.getHours()).padStart(2,'0');
+  const m    = String(now.getMinutes()).padStart(2,'0');
+  document.getElementById('clock').textContent = `${h}:${m}`;
+  const days   = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  document.getElementById('date-label').textContent =
+    `${days[now.getDay()]}, ${now.getDate()} ${months[now.getMonth()]} ${now.getFullYear()}`;
+  const hour = now.getHours();
+  document.getElementById('bar-session').textContent = hour<12?'Morning':hour<17?'Afternoon':'Evening';
+}
+updateClock();
+setInterval(updateClock, 1000);
+
+// ════════════════════════════════════════════════════════════════════
+//  WEB AUDIO CHIME — 880Hz → 1100Hz two-tone as per spec
+// ════════════════════════════════════════════════════════════════════
+let _actx = null;
+function getACtx() { if(!_actx) _actx = new(window.AudioContext||window.webkitAudioContext)(); return _actx; }
+
+function playChime() {
+  try {
+    const ctx = getACtx();
+    // Two-tone: 880Hz then 1100Hz — spec says each 0.15s, sine wave
+    [880, 1100].forEach((freq, i) => {
+      const osc  = ctx.createOscillator();
+      const gain = ctx.createGain();
+      const filt = ctx.createBiquadFilter();
+      filt.type = 'lowpass'; filt.frequency.value = 4000;
+      osc.connect(filt); filt.connect(gain); gain.connect(ctx.destination);
+      osc.type = 'sine'; osc.frequency.value = freq;
+      const t = ctx.currentTime + i * 0.20;
+      gain.gain.setValueAtTime(0, t);
+      gain.gain.linearRampToValueAtTime(0.28, t + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
+      osc.start(t); osc.stop(t + 0.16);
+    });
+  } catch(e) {}
+}
+
+document.addEventListener('click', () => { try { getACtx().resume(); } catch(e) {} }, { once: true });
+
+// ════════════════════════════════════════════════════════════════════
+//  AIRPORT FLIP ANIMATION
+// ════════════════════════════════════════════════════════════════════
+function flipToNumber(newNum, isEmergency = false) {
+  const el = document.getElementById('serving-number');
+  if (el.textContent === String(newNum)) return;
+
+  el.classList.add('flip-out');
+  el.classList.toggle('is-emergency', isEmergency);
+
+  setTimeout(() => {
+    el.textContent = newNum || '—';
+    el.classList.remove('flip-out');
+    el.classList.add('flip-in');
+    setTimeout(() => el.classList.remove('flip-in'), 280);
+
+    // Restart underline
+    restartUnderline(isEmergency);
+
+    // Swap glow
+    document.getElementById('serving-glow').classList.toggle('emergency', isEmergency);
+
+    // Chime only for real numbers
+    if (newNum && newNum !== '—') playChime();
+
+  }, 250);
+}
+
+function restartUnderline(emergency = false) {
+  const wrap = document.querySelector('.serving-underline-wrap');
+  const old  = document.getElementById('serving-underline');
+  old.remove();
+  const fresh = document.createElement('div');
+  fresh.className = 'serving-underline' + (emergency ? ' emergency' : '');
+  fresh.id = 'serving-underline';
+  wrap.appendChild(fresh);
+}
+
+// ════════════════════════════════════════════════════════════════════
+//  RENDER SERVING
+// ════════════════════════════════════════════════════════════════════
+function renderServing(ticket) {
+  if (!ticket) {
+    const numEl = document.getElementById('serving-number');
+    if (numEl.textContent !== '—') flipToNumber('—', false);
+    document.getElementById('serving-patient-name').textContent = 'Waiting for next patient…';
+    document.getElementById('serving-room-text').textContent = '';
+    document.getElementById('serving-badge-wrap').innerHTML = '';
+    return;
+  }
+
+  const changed = state.lastServedNumber !== ticket.ticket_number;
+  if (changed) {
+    state.lastServedNumber = ticket.ticket_number;
+    flipToNumber(ticket.ticket_number, ticket.priority_level === 2);
+  }
+
+  document.getElementById('serving-patient-name').textContent = maskName(ticket.patient_name || '');
+  document.getElementById('serving-room-text').textContent = 'Please proceed to the consultation room';
+
+  const bw = document.getElementById('serving-badge-wrap');
+  if (ticket.priority_level === 2)      bw.innerHTML = `<span class="badge badge-emergency">▲ Emergency</span>`;
+  else if (ticket.priority_level === 1) bw.innerHTML = `<span class="badge badge-priority">✦ Priority</span>`;
+  else                                   bw.innerHTML = '';
+}
+
+function maskName(name) {
+  if (!name) return '';
+  const p = name.trim().split(' ');
+  return p.length === 1 ? p[0] : p[0] + ' ' + p[p.length-1][0] + '.';
+}
+
+// ════════════════════════════════════════════════════════════════════
+//  RENDER NEXT CARDS
+// ════════════════════════════════════════════════════════════════════
+function renderNextCards(queue) {
+  const c = document.getElementById('next-cards');
+  c.innerHTML = '';
+
+  if (!queue || queue.length === 0) {
+    c.innerHTML = `<div class="next-empty"><p style="font-size:28px;margin-bottom:8px;color:var(--muted)">○</p><p>No one else waiting</p></div>`;
+    return;
+  }
+
+  queue.slice(0, 3).forEach((ticket, i) => {
+    const em  = ticket.priority_level === 2;
+    const pri = ticket.priority_level === 1;
+    const cls = em ? 'next-card emergency' : pri ? 'next-card priority' : 'next-card';
+    const badgeHtml = em  ? `<div class="next-badge-wrap"><span class="badge badge-emergency">▲</span></div>`
+                    : pri ? `<div class="next-badge-wrap"><span class="badge badge-priority">✦</span></div>`
+                    : '';
+    const card = document.createElement('div');
+    card.className = cls;
+    card.style.animationDelay = `${i * 0.1}s`;
+    card.innerHTML = `
+      <div class="next-pos">${i + 2}</div>
+      <div class="next-info">
+        <div class="next-ticket">${esc(ticket.ticket_number)}</div>
+        <div class="next-wait">${ticket.est_wait_mins ? `~${ticket.est_wait_mins} min` : ''}</div>
+      </div>${badgeHtml}`;
+    c.appendChild(card);
+  });
+}
+
+// ════════════════════════════════════════════════════════════════════
+//  RENDER STATS (count-up on change)
+// ════════════════════════════════════════════════════════════════════
+const prevStats = { served: 0, waiting: 0, avg: 0 };
+
+function renderStats(stats) {
+  countUp('stat-served',  prevStats.served,  stats.served  || 0);
+  countUp('stat-waiting', prevStats.waiting, stats.waiting || 0);
+  prevStats.served  = stats.served  || 0;
+  prevStats.waiting = stats.waiting || 0;
+  const avg = stats.avg_wait_mins || 0;
+  if (prevStats.avg !== avg) {
+    const el = document.getElementById('stat-avg');
+    el.textContent = avg + 'm';
+    el.style.animation = 'none'; void el.offsetWidth;
+    el.style.animation = 'statPop 0.5s ease';
+    prevStats.avg = avg;
+  }
+}
+
+function countUp(id, from, to, dur = 700) {
+  const el = document.getElementById(id);
+  if (parseInt(el.textContent) === to) return;
+  const start = performance.now();
+  const tick  = now => {
+    const p = Math.min((now - start) / dur, 1);
+    const e = 1 - Math.pow(1-p, 3);
+    el.textContent = Math.round(from + (to - from) * e);
+    if (p < 1) requestAnimationFrame(tick);
+    else { el.style.animation='none'; void el.offsetWidth; el.style.animation='statPop 0.4s ease'; }
+  };
+  requestAnimationFrame(tick);
+}
+
+// ════════════════════════════════════════════════════════════════════
+//  FETCH & UPDATE — every 5s
+// ════════════════════════════════════════════════════════════════════
+function fetchAndUpdate() {
+  fetch('/api/queue/display')
+    .then(r => { if (!r.ok) throw new Error(); return r.json(); })
+    .then(data => {
+      setConn(true);
+      if (!data.success) return;
+      const d = data.data;
+      renderServing(d.serving || null);
+      renderNextCards(d.next || []);
+      renderStats({ served: d.stats?.total_served||0, waiting: d.stats?.waiting_count||0, avg_wait_mins: d.stats?.avg_wait_mins||0 });
+      state.serving = d.serving; state.nextQueue = d.next || [];
+    })
+    .catch(() => { setConn(false); injectMock(); });
+}
+
+// ════════════════════════════════════════════════════════════════════
+//  CONNECTION STATUS
+// ════════════════════════════════════════════════════════════════════
+function setConn(ok) {
+  document.getElementById('connection-dot').classList.toggle('offline', !ok);
+  document.getElementById('connection-label').textContent = ok ? 'Live' : 'Reconnecting…';
+}
+
+// ════════════════════════════════════════════════════════════════════
+//  MOCK DATA
+// ════════════════════════════════════════════════════════════════════
+const mockQ = [
+  { ticket_number:'A-047', patient_name:'Marie Uwimana',      priority_level:0, est_wait_mins:null },
+  { ticket_number:'A-048', patient_name:'Jean-Paul Habimana', priority_level:1, est_wait_mins:5    },
+  { ticket_number:'A-049', patient_name:'Odette Ingabire',    priority_level:0, est_wait_mins:12   },
+  { ticket_number:'A-041', patient_name:'Esperance Mukamana', priority_level:2, est_wait_mins:1    },
+  { ticket_number:'A-050', patient_name:'Claude Niyomugabo',  priority_level:0, est_wait_mins:18   },
+];
+const mockCycle = ['A-047','A-048','A-050'];
+let _mockIdx=0, _mockServed=23, _mockWaiting=7;
+
+function injectMock() {
+  renderServing({ ticket_number:mockCycle[_mockIdx%mockCycle.length], patient_name:mockQ[_mockIdx%mockQ.length].patient_name, priority_level:_mockIdx%5===3?2:_mockIdx%5===1?1:0 });
+  renderNextCards(mockQ.slice(1,4));
+  renderStats({ served:_mockServed, waiting:_mockWaiting, avg_wait_mins:9 });
+}
+setInterval(()=>{ _mockIdx++; _mockServed++; _mockWaiting=Math.max(0,_mockWaiting-1+Math.round(Math.random())); }, 15000);
+
+// ════════════════════════════════════════════════════════════════════
+//  UTILITY
+// ════════════════════════════════════════════════════════════════════
+function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+// ════════════════════════════════════════════════════════════════════
+//  INIT
+// ════════════════════════════════════════════════════════════════════
+fetchAndUpdate();
+setInterval(fetchAndUpdate, 5000);
+</script>
+</body>
+</html>

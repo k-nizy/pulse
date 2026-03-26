@@ -1,0 +1,2104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PulseFlow — Admin Panel</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=DM+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+
+  <style>
+    /* ═══════════════════════════════════════════
+       DESIGN TOKENS
+    ═══════════════════════════════════════════ */
+    :root {
+      --pulse-navy:    #0A1628;
+      --pulse-deep:    #111E35;
+      --pulse-surface: #1A2845;
+      --pulse-amber:   #F5A623;
+      --pulse-coral:   #FF6B6B;
+      --pulse-teal:    #00C9A7;
+      --pulse-white:   #F0F4FF;
+      --pulse-muted:   #8899AA;
+      --pulse-border:  rgba(255,255,255,0.08);
+      --pulse-glass:   rgba(255,255,255,0.05);
+
+      --font-display: 'Playfair Display', Georgia, serif;
+      --font-body:    'DM Sans', system-ui, sans-serif;
+      --font-mono:    'JetBrains Mono', 'Courier New', monospace;
+
+      --radius-pill: 9999px;
+      --radius-card: 14px;
+      --transition:  0.2s ease;
+      --amber-glow:  0 0 24px rgba(245,166,35,0.3);
+      --teal-glow:   0 0 20px rgba(0,201,167,0.3);
+      --coral-glow:  0 0 20px rgba(255,107,107,0.3);
+
+      --sidebar-w: 220px;
+    }
+
+    /* ═══════════════════════════════════════════
+       KEYFRAMES
+    ═══════════════════════════════════════════ */
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(16px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to   { opacity: 1; }
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    @keyframes statPop {
+      0%   { transform: scale(1); }
+      50%  { transform: scale(1.08); color: var(--pulse-amber); }
+      100% { transform: scale(1); }
+    }
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(-14px) scale(0.96); }
+      to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes rowIn {
+      from { opacity: 0; transform: translateX(-12px); }
+      to   { opacity: 1; transform: translateX(0); }
+    }
+    @keyframes coralPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(255,107,107,0); }
+      50%       { box-shadow: 0 0 0 6px rgba(255,107,107,0.15); }
+    }
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50%       { opacity: 0.3; }
+    }
+
+    /* ═══════════════════════════════════════════
+       RESET & BASE
+    ═══════════════════════════════════════════ */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      height: 100%;
+      font-family: var(--font-body);
+      background: var(--pulse-navy);
+      color: var(--pulse-white);
+      font-size: 14px;
+      line-height: 1.5;
+      overflow: hidden;
+    }
+
+    /* ═══════════════════════════════════════════
+       LOGIN OVERLAY
+    ═══════════════════════════════════════════ */
+    .login-overlay {
+      position: fixed; inset: 0;
+      background: var(--pulse-navy);
+      z-index: 999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .login-card {
+      width: 100%; max-width: 400px;
+      background: var(--pulse-deep);
+      border: 1px solid var(--pulse-border);
+      border-radius: 24px;
+      padding: 44px 36px;
+      animation: fadeSlideIn 0.5s ease both;
+    }
+
+    .login-logo {
+      display: flex; align-items: center; gap: 10px;
+      margin-bottom: 28px;
+    }
+
+    .login-logo-text {
+      font-family: var(--font-display);
+      font-size: 22px; font-weight: 700;
+      color: var(--pulse-amber);
+    }
+
+    .login-badge {
+      background: rgba(255,107,107,0.15);
+      color: var(--pulse-coral);
+      border: 1px solid rgba(255,107,107,0.3);
+      border-radius: var(--radius-pill);
+      padding: 3px 10px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+    }
+
+    .login-title { font-family: var(--font-display); font-size: 26px; font-weight: 700; margin-bottom: 6px; }
+    .login-sub   { font-size: 13px; color: var(--pulse-muted); margin-bottom: 28px; }
+
+    .login-group { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+
+    .login-label {
+      font-size: 11px; font-weight: 700;
+      color: var(--pulse-muted);
+      letter-spacing: 0.08em; text-transform: uppercase;
+    }
+
+    .login-input {
+      width: 100%; padding: 12px 16px;
+      background: var(--pulse-surface);
+      border: 1.5px solid var(--pulse-border);
+      border-radius: 10px;
+      color: var(--pulse-white);
+      font-family: var(--font-body); font-size: 15px;
+      outline: none; transition: all var(--transition);
+    }
+    .login-input::placeholder { color: var(--pulse-muted); opacity: 0.5; }
+    .login-input:focus { border-color: var(--pulse-amber); box-shadow: 0 0 0 3px rgba(245,166,35,0.12); }
+
+    .login-error { font-size: 12px; color: var(--pulse-coral); min-height: 16px; margin-bottom: 8px; }
+
+    /* ═══════════════════════════════════════════
+       APP SHELL — SIDEBAR LAYOUT
+    ═══════════════════════════════════════════ */
+    .app-shell {
+      display: flex; height: 100vh; overflow: hidden;
+    }
+
+    /* ─── SIDEBAR ─── */
+    .sidebar {
+      width: var(--sidebar-w);
+      background: var(--pulse-deep);
+      border-right: 1px solid var(--pulse-border);
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+
+    .sidebar-logo {
+      display: flex; align-items: center; gap: 10px;
+      padding: 20px 20px 16px;
+      border-bottom: 1px solid var(--pulse-border);
+    }
+
+    .sidebar-logo-text {
+      font-family: var(--font-display);
+      font-size: 18px; font-weight: 700; color: var(--pulse-amber);
+    }
+
+    .sidebar-admin-badge {
+      font-size: 10px; font-weight: 700;
+      background: rgba(255,107,107,0.15);
+      color: var(--pulse-coral);
+      border: 1px solid rgba(255,107,107,0.25);
+      border-radius: 4px; padding: 2px 6px;
+      letter-spacing: 0.06em;
+    }
+
+    .sidebar-nav {
+      flex: 1; padding: 12px 10px;
+      display: flex; flex-direction: column; gap: 2px;
+      overflow-y: auto;
+    }
+
+    .sidebar-nav::-webkit-scrollbar { width: 0; }
+
+    .nav-item {
+      display: flex; align-items: center; gap: 12px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all var(--transition);
+      font-size: 13px; font-weight: 500;
+      color: var(--pulse-muted);
+      border: none; background: transparent;
+      text-align: left; width: 100%;
+    }
+
+    .nav-item:hover { background: var(--pulse-glass); color: var(--pulse-white); }
+
+    .nav-item.active {
+      background: rgba(245,166,35,0.12);
+      color: var(--pulse-amber);
+      font-weight: 700;
+    }
+
+    .nav-icon {
+      width: 20px; height: 20px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 15px; flex-shrink: 0;
+    }
+
+    .nav-badge {
+      margin-left: auto;
+      background: var(--pulse-amber);
+      color: var(--pulse-navy);
+      border-radius: var(--radius-pill);
+      font-size: 10px; font-weight: 700;
+      padding: 1px 7px; min-width: 20px; text-align: center;
+    }
+
+    .nav-section-label {
+      font-size: 10px; font-weight: 700;
+      color: var(--pulse-muted); opacity: 0.5;
+      letter-spacing: 0.15em; text-transform: uppercase;
+      padding: 12px 12px 4px;
+    }
+
+    .sidebar-bottom {
+      padding: 12px 10px;
+      border-top: 1px solid var(--pulse-border);
+    }
+
+    .user-row {
+      display: flex; align-items: center; gap: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--pulse-glass);
+      border: 1px solid var(--pulse-border);
+      margin-bottom: 8px;
+    }
+
+    .user-avatar {
+      width: 32px; height: 32px; border-radius: 50%;
+      background: rgba(255,107,107,0.15);
+      border: 1.5px solid rgba(255,107,107,0.3);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 13px; font-weight: 700; color: var(--pulse-coral);
+      flex-shrink: 0;
+    }
+
+    .user-info-text { flex: 1; min-width: 0; }
+    .user-info-name { font-size: 12px; font-weight: 700; color: var(--pulse-white); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .user-info-role { font-size: 10px; color: var(--pulse-muted); }
+
+    /* ─── MAIN AREA ─── */
+    .main-area {
+      flex: 1; display: flex;
+      flex-direction: column; overflow: hidden;
+    }
+
+    /* Top bar */
+    .main-topbar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 28px; height: 56px;
+      border-bottom: 1px solid var(--pulse-border);
+      background: rgba(10,22,40,0.6);
+      backdrop-filter: blur(16px);
+      flex-shrink: 0;
+    }
+
+    .topbar-title {
+      font-size: 15px; font-weight: 700; color: var(--pulse-white);
+    }
+
+    .topbar-right { display: flex; align-items: center; gap: 12px; }
+
+    .live-badge {
+      display: flex; align-items: center; gap: 6px;
+      padding: 5px 12px; border-radius: var(--radius-pill);
+      background: rgba(0,201,167,0.1);
+      border: 1px solid rgba(0,201,167,0.2);
+      font-size: 12px; color: var(--pulse-teal); font-weight: 600;
+    }
+
+    .live-dot {
+      width: 6px; height: 6px; border-radius: 50%;
+      background: var(--pulse-teal);
+      animation: blink 2s ease-in-out infinite;
+    }
+
+    .topbar-clock {
+      font-family: var(--font-mono);
+      font-size: 13px; color: var(--pulse-muted);
+    }
+
+    /* Section content */
+    .section-content {
+      flex: 1; overflow-y: auto;
+      padding: 24px 28px 40px;
+      display: none;
+    }
+
+    .section-content::-webkit-scrollbar { width: 4px; }
+    .section-content::-webkit-scrollbar-track { background: transparent; }
+    .section-content::-webkit-scrollbar-thumb { background: var(--pulse-border); border-radius: 9999px; }
+
+    .section-content.active {
+      display: block;
+      animation: fadeIn 0.3s ease both;
+    }
+
+    /* ═══════════════════════════════════════════
+       SHARED COMPONENTS
+    ═══════════════════════════════════════════ */
+
+    /* Section heading */
+    .section-heading {
+      margin-bottom: 24px;
+    }
+
+    .section-eyebrow {
+      font-size: 11px; font-weight: 700;
+      letter-spacing: 0.2em; text-transform: uppercase;
+      color: var(--pulse-amber); margin-bottom: 4px;
+    }
+
+    .section-title {
+      font-family: var(--font-display);
+      font-size: 26px; font-weight: 700; color: var(--pulse-white);
+    }
+
+    .section-sub { font-size: 13px; color: var(--pulse-muted); margin-top: 4px; }
+
+    /* Grid layouts */
+    .grid-4 { display: grid; grid-template-columns: repeat(4,1fr); gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3,1fr); gap: 16px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2,1fr); gap: 20px; }
+
+    /* Stat card */
+    .stat-card {
+      background: var(--pulse-deep);
+      border: 1px solid var(--pulse-border);
+      border-radius: var(--radius-card);
+      padding: 20px 22px;
+      position: relative; overflow: hidden;
+      animation: fadeSlideIn 0.4s ease both;
+      transition: border-color var(--transition);
+    }
+    .stat-card:hover { border-color: rgba(255,255,255,0.14); }
+    .stat-card::before {
+      content: ''; position: absolute;
+      top: 0; left: 0; width: 100%; height: 2px;
+      background: var(--pulse-amber);
+    }
+    .stat-card.teal::before  { background: var(--pulse-teal); }
+    .stat-card.coral::before { background: var(--pulse-coral); }
+    .stat-card.muted::before { background: var(--pulse-muted); }
+
+    .stat-val {
+      font-family: var(--font-display);
+      font-size: 38px; font-weight: 700;
+      color: var(--pulse-amber); line-height: 1;
+      margin-bottom: 5px; display: block;
+    }
+    .stat-card.teal  .stat-val { color: var(--pulse-teal); }
+    .stat-card.coral .stat-val { color: var(--pulse-coral); }
+    .stat-card.muted .stat-val { color: var(--pulse-white); }
+
+    .stat-name { font-size: 12px; color: var(--pulse-muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; }
+    .stat-delta { font-size: 11px; color: var(--pulse-teal); margin-top: 6px; font-weight: 600; }
+    .stat-delta.down { color: var(--pulse-coral); }
+
+    /* Glass card */
+    .glass-card {
+      background: var(--pulse-glass);
+      border: 1px solid var(--pulse-border);
+      border-radius: var(--radius-card);
+      padding: 20px 22px;
+      backdrop-filter: blur(12px);
+    }
+
+    /* Card with heading */
+    .panel-card {
+      background: var(--pulse-deep);
+      border: 1px solid var(--pulse-border);
+      border-radius: 16px;
+      overflow: hidden;
+      margin-bottom: 20px;
+    }
+
+    .panel-card-head {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--pulse-border);
+    }
+
+    .panel-card-title {
+      font-size: 12px; font-weight: 700;
+      letter-spacing: 0.15em; text-transform: uppercase;
+      color: var(--pulse-muted);
+    }
+
+    .panel-card-body { padding: 20px; }
+
+    /* Divider */
+    .divider { height: 1px; background: var(--pulse-border); margin: 20px 0; }
+
+    /* ─── Buttons ─── */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 10px 22px; border-radius: var(--radius-pill);
+      font-family: var(--font-body); font-size: 13px; font-weight: 700;
+      border: none; cursor: pointer; transition: all var(--transition);
+      min-height: 40px; white-space: nowrap;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+
+    .btn-primary  { background: var(--pulse-amber); color: var(--pulse-navy); }
+    .btn-primary:hover:not(:disabled)  { box-shadow: var(--amber-glow); transform: translateY(-1px); }
+
+    .btn-danger   { background: transparent; color: var(--pulse-coral); border: 1.5px solid var(--pulse-coral); }
+    .btn-danger:hover:not(:disabled)   { background: rgba(255,107,107,0.1); box-shadow: var(--coral-glow); }
+
+    .btn-ghost    { background: var(--pulse-glass); color: var(--pulse-muted); border: 1px solid var(--pulse-border); }
+    .btn-ghost:hover:not(:disabled)    { color: var(--pulse-white); border-color: rgba(255,255,255,0.18); }
+
+    .btn-teal     { background: var(--pulse-teal); color: var(--pulse-navy); }
+    .btn-teal:hover:not(:disabled)     { box-shadow: var(--teal-glow); transform: translateY(-1px); }
+
+    .btn-sm { padding: 7px 16px; font-size: 12px; min-height: 34px; }
+
+    .spinner-btn {
+      width: 13px; height: 13px;
+      border: 2px solid rgba(10,22,40,0.25);
+      border-top-color: currentColor;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      display: none;
+    }
+
+    /* ─── Input ─── */
+    .field-group { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+    .field-label { font-size: 11px; font-weight: 700; color: var(--pulse-muted); letter-spacing: 0.07em; text-transform: uppercase; }
+    .field-input {
+      width: 100%; padding: 10px 14px;
+      background: var(--pulse-surface);
+      border: 1.5px solid var(--pulse-border);
+      border-radius: 10px;
+      color: var(--pulse-white); font-family: var(--font-body); font-size: 14px;
+      outline: none; transition: all var(--transition);
+    }
+    .field-input::placeholder { color: var(--pulse-muted); opacity: 0.5; }
+    .field-input:focus { border-color: var(--pulse-amber); box-shadow: 0 0 0 3px rgba(245,166,35,0.1); }
+
+    /* ─── Table ─── */
+    .data-table {
+      width: 100%; border-collapse: collapse;
+    }
+
+    .data-table th {
+      font-size: 11px; font-weight: 700;
+      letter-spacing: 0.12em; text-transform: uppercase;
+      color: var(--pulse-muted);
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--pulse-border);
+      text-align: left; white-space: nowrap;
+    }
+
+    .data-table td {
+      padding: 12px 14px;
+      border-bottom: 1px solid rgba(255,255,255,0.04);
+      font-size: 13px; color: var(--pulse-white);
+      vertical-align: middle;
+    }
+
+    .data-table tr:last-child td { border-bottom: none; }
+
+    .data-table tr {
+      transition: background var(--transition);
+      animation: rowIn 0.3s ease both;
+    }
+
+    .data-table tr:hover td { background: rgba(255,255,255,0.03); }
+
+    .table-mono { font-family: var(--font-mono); font-size: 12px; color: var(--pulse-muted); }
+
+    .badge {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 3px 10px; border-radius: var(--radius-pill);
+      font-size: 11px; font-weight: 700; letter-spacing: 0.04em;
+    }
+    .badge-served   { background: rgba(0,201,167,0.12);  color: var(--pulse-teal);  border: 1px solid rgba(0,201,167,0.2); }
+    .badge-noshow   { background: rgba(136,153,170,0.1); color: var(--pulse-muted); border: 1px solid var(--pulse-border); }
+    .badge-called   { background: rgba(245,166,35,0.12); color: var(--pulse-amber); border: 1px solid rgba(245,166,35,0.2); }
+    .badge-waiting  { background: var(--pulse-glass);    color: var(--pulse-muted); border: 1px solid var(--pulse-border); }
+    .badge-emergency{ background: rgba(255,107,107,0.12);color: var(--pulse-coral); border: 1px solid rgba(255,107,107,0.2); }
+    .badge-admin    { background: rgba(255,107,107,0.12);color: var(--pulse-coral); border: 1px solid rgba(255,107,107,0.2); }
+    .badge-doctor   { background: rgba(245,166,35,0.12); color: var(--pulse-amber); border: 1px solid rgba(245,166,35,0.2); }
+
+    /* Pagination */
+    .pagination {
+      display: flex; align-items: center; gap: 6px;
+      justify-content: flex-end; margin-top: 14px;
+    }
+
+    .page-btn {
+      width: 32px; height: 32px; border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      background: var(--pulse-glass); border: 1px solid var(--pulse-border);
+      color: var(--pulse-muted); cursor: pointer; font-size: 13px; font-weight: 600;
+      transition: all var(--transition);
+    }
+
+    .page-btn:hover { color: var(--pulse-white); border-color: rgba(255,255,255,0.18); }
+    .page-btn.active { background: var(--pulse-amber); color: var(--pulse-navy); border-color: var(--pulse-amber); }
+
+    /* ═══════════════════════════════════════════
+       SECTION 1 — LIVE DASHBOARD
+    ═══════════════════════════════════════════ */
+    .live-queue-row {
+      display: flex; align-items: center; gap: 12px;
+      padding: 12px 16px;
+      border-radius: 10px;
+      transition: background var(--transition);
+      animation: rowIn 0.3s ease both;
+    }
+
+    .live-queue-row:hover { background: var(--pulse-glass); }
+
+    /* ═══════════════════════════════════════════
+       SECTION 3 — DAILY REPORT SVG BAR CHART
+    ═══════════════════════════════════════════ */
+    .chart-wrap {
+      width: 100%; overflow-x: auto; padding-bottom: 4px;
+    }
+
+    .chart-wrap::-webkit-scrollbar { height: 4px; }
+    .chart-wrap::-webkit-scrollbar-thumb { background: var(--pulse-border); border-radius: 9999px; }
+
+    .bar-chart-svg { overflow: visible; }
+
+    /* Tooltip */
+    .chart-tooltip {
+      position: fixed;
+      background: var(--pulse-surface);
+      border: 1px solid var(--pulse-border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 12px; color: var(--pulse-white);
+      pointer-events: none;
+      z-index: 999;
+      display: none;
+      white-space: nowrap;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.3);
+    }
+
+    /* ═══════════════════════════════════════════
+       SECTION 5 — HEATMAP
+    ═══════════════════════════════════════════ */
+    .heatmap-wrap {
+      overflow-x: auto; padding-bottom: 8px;
+    }
+    .heatmap-wrap::-webkit-scrollbar { height: 4px; }
+    .heatmap-wrap::-webkit-scrollbar-thumb { background: var(--pulse-border); border-radius: 9999px; }
+
+    /* ═══════════════════════════════════════════
+       MODAL
+    ═══════════════════════════════════════════ */
+    .modal-backdrop {
+      position: fixed; inset: 0;
+      background: rgba(10,22,40,0.88);
+      backdrop-filter: blur(8px);
+      z-index: 998;
+      display: none;
+      align-items: center; justify-content: center;
+      padding: 24px;
+    }
+    .modal-backdrop.open { display: flex; }
+
+    .modal-box {
+      background: var(--pulse-deep);
+      border: 1px solid var(--pulse-border);
+      border-radius: 20px; padding: 32px;
+      max-width: 460px; width: 100%;
+      animation: fadeSlideIn 0.3s ease both;
+    }
+
+    .modal-title { font-family: var(--font-display); font-size: 22px; font-weight: 700; margin-bottom: 10px; }
+    .modal-body  { font-size: 14px; color: var(--pulse-muted); margin-bottom: 20px; line-height: 1.7; }
+    .modal-error { font-size: 12px; color: var(--pulse-coral); min-height: 16px; margin-bottom: 12px; }
+    .modal-actions { display: flex; gap: 10px; justify-content: flex-end; }
+
+    /* ═══════════════════════════════════════════
+       TOAST
+    ═══════════════════════════════════════════ */
+    #toast-container {
+      position: fixed; top: 68px; right: 24px;
+      z-index: 9999; display: flex;
+      flex-direction: column; gap: 8px;
+      pointer-events: none;
+    }
+
+    .toast {
+      display: flex; align-items: center; gap: 10px;
+      padding: 12px 16px; border-radius: 12px;
+      backdrop-filter: blur(16px);
+      font-size: 13px; font-weight: 600;
+      min-width: 240px; max-width: 360px;
+      animation: toastIn 0.3s ease both;
+      pointer-events: all;
+    }
+
+    .toast-icon { width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; flex-shrink: 0; }
+    .toast-msg-wrap { flex: 1; }
+    .toast-sub-text { font-size: 11px; color: var(--pulse-muted); font-weight: 400; margin-top: 1px; }
+
+    .toast-success { background: rgba(0,201,167,0.12); border: 1px solid rgba(0,201,167,0.25); color: var(--pulse-teal); }
+    .toast-success .toast-icon { background: rgba(0,201,167,0.2); }
+    .toast-error   { background: rgba(255,107,107,0.12); border: 1px solid rgba(255,107,107,0.25); color: var(--pulse-coral); }
+    .toast-error   .toast-icon { background: rgba(255,107,107,0.2); }
+    .toast-warning { background: rgba(245,166,35,0.12); border: 1px solid rgba(245,166,35,0.25); color: var(--pulse-amber); }
+    .toast-warning .toast-icon { background: rgba(245,166,35,0.2); }
+    .toast-info    { background: var(--pulse-glass); border: 1px solid var(--pulse-border); color: var(--pulse-white); }
+    .toast-info    .toast-icon { background: rgba(255,255,255,0.08); }
+
+    /* Add User form inline */
+    .add-user-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr 140px 100px auto;
+      gap: 10px; align-items: end;
+      margin-bottom: 16px;
+    }
+
+    @media (max-width: 1100px) {
+      .grid-4 { grid-template-columns: repeat(2,1fr); }
+      .add-user-row { grid-template-columns: 1fr 1fr; }
+    }
+
+  </style>
+</head>
+<body>
+
+<!-- TOOLTIP -->
+<div class="chart-tooltip" id="chart-tooltip"></div>
+
+<!-- TOAST -->
+<div id="toast-container"></div>
+
+<!-- MODAL -->
+<div class="modal-backdrop" id="modal-backdrop">
+  <div class="modal-box" id="modal-box">
+    <!-- Injected dynamically -->
+  </div>
+</div>
+
+<!-- ═══ LOGIN OVERLAY ═══ -->
+<div class="login-overlay" id="login-overlay">
+  <div class="login-card">
+    <div class="login-logo">
+      <svg width="24" height="16" viewBox="0 0 24 16" fill="none">
+        <polyline points="0,8 3,8 6,8 8,1 12,15 15,3 17,8 21,8 24,8"
+          stroke="#F5A623" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <span class="login-logo-text">PulseFlow</span>
+      <span class="login-badge">ADMIN</span>
+    </div>
+    <h2 class="login-title">Admin Access</h2>
+    <p class="login-sub">High-privilege control panel · Kigali Health Centre</p>
+
+    <div class="login-group">
+      <label class="login-label">Username</label>
+      <input class="login-input" id="login-user" type="text" placeholder="admin.username" autocomplete="username" />
+    </div>
+    <div class="login-group">
+      <label class="login-label">Password</label>
+      <input class="login-input" id="login-pass" type="password" placeholder="••••••••" autocomplete="current-password" />
+    </div>
+    <div class="login-error" id="login-error"></div>
+
+    <button class="btn btn-danger" style="width:100%;font-size:14px;min-height:48px;" id="login-btn" onclick="doLogin()">
+      <span id="login-btn-text">Admin Sign In</span>
+      <span class="spinner-btn" id="login-spinner" style="border-color:rgba(255,107,107,0.3);border-top-color:var(--pulse-coral);"></span>
+    </button>
+    <p style="font-size:11px;color:var(--pulse-muted);text-align:center;margin-top:16px;">
+      Demo: <span style="font-family:var(--font-mono);color:var(--pulse-coral);">admin / admin123</span>
+    </p>
+  </div>
+</div>
+
+<!-- ═══ APP SHELL ═══ -->
+<div class="app-shell" id="app-shell" style="display:none;">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <svg width="20" height="13" viewBox="0 0 20 13" fill="none">
+        <polyline points="0,6.5 2.5,6.5 5,6.5 6.5,1 9.5,12 12,2.5 13.5,6.5 17.5,6.5 20,6.5"
+          stroke="#F5A623" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <span class="sidebar-logo-text">PulseFlow</span>
+      <span class="sidebar-admin-badge">ADMIN</span>
+    </div>
+
+    <nav class="sidebar-nav" id="sidebar-nav">
+      <div class="nav-section-label">Overview</div>
+      <button class="nav-item active" onclick="switchSection('dashboard', this)">
+        <span class="nav-icon">◈</span> Dashboard
+        <span class="nav-badge" id="nav-badge-waiting">0</span>
+      </button>
+
+      <div class="nav-section-label">Operations</div>
+      <button class="nav-item" onclick="switchSection('queue-control', this)">
+        <span class="nav-icon">⊞</span> Queue Control
+      </button>
+      <button class="nav-item" onclick="switchSection('audit-log', this)">
+        <span class="nav-icon">≡</span> Audit Log
+      </button>
+      <button class="nav-item" onclick="switchSection('daily-report', this)">
+        <span class="nav-icon">↗</span> Daily Report
+      </button>
+
+      <div class="nav-section-label">Admin</div>
+      <button class="nav-item" onclick="switchSection('users', this)">
+        <span class="nav-icon">◉</span> User Management
+      </button>
+      <button class="nav-item" onclick="switchSection('heatmap', this)">
+        <span class="nav-icon">▦</span> Session Heatmap
+      </button>
+    </nav>
+
+    <div class="sidebar-bottom">
+      <div class="user-row">
+        <div class="user-avatar" id="sidebar-avatar">A</div>
+        <div class="user-info-text">
+          <div class="user-info-name" id="sidebar-name">Administrator</div>
+          <div class="user-info-role">Admin · Full Access</div>
+        </div>
+      </div>
+      <button class="btn btn-ghost" style="width:100%;font-size:12px;" onclick="doLogout()">← Logout</button>
+    </div>
+  </aside>
+
+  <!-- MAIN AREA -->
+  <div class="main-area">
+
+    <!-- Top bar -->
+    <div class="main-topbar">
+      <div class="topbar-title" id="topbar-title">Live Dashboard</div>
+      <div class="topbar-right">
+        <div class="live-badge"><span class="live-dot"></span> Live</div>
+        <div class="topbar-clock" id="topbar-clock">--:--:--</div>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════
+         SECTION 1: LIVE DASHBOARD
+    ═══════════════════════════════════════════ -->
+    <div class="section-content active" id="section-dashboard">
+
+      <div class="section-heading">
+        <div class="section-eyebrow">01 · Overview</div>
+        <h1 class="section-title">Live Dashboard</h1>
+        <p class="section-sub">Real-time clinic metrics — auto-refreshes every 10s</p>
+      </div>
+
+      <!-- Big stats -->
+      <div class="grid-4" style="margin-bottom:24px;">
+        <div class="stat-card" style="animation-delay:0.0s;">
+          <span class="stat-val" id="ds-served">0</span>
+          <div class="stat-name">Total Served Today</div>
+          <div class="stat-delta" id="ds-served-delta">↑ Loading…</div>
+        </div>
+        <div class="stat-card teal" style="animation-delay:0.06s;">
+          <span class="stat-val" id="ds-waiting">0</span>
+          <div class="stat-name">In Queue Now</div>
+          <div class="stat-delta" id="ds-waiting-delta">Live</div>
+        </div>
+        <div class="stat-card muted" style="animation-delay:0.12s;">
+          <span class="stat-val" id="ds-avg">0m</span>
+          <div class="stat-name">Avg Wait Time</div>
+          <div class="stat-delta" id="ds-avg-delta">vs yesterday</div>
+        </div>
+        <div class="stat-card coral" style="animation-delay:0.18s;">
+          <span class="stat-val" id="ds-emergency">0</span>
+          <div class="stat-name">Emergencies</div>
+          <div class="stat-delta" style="color:var(--pulse-coral);">Immediate priority</div>
+        </div>
+      </div>
+
+      <!-- Live queue preview + session info -->
+      <div class="grid-2">
+
+        <!-- Live queue -->
+        <div class="panel-card">
+          <div class="panel-card-head">
+            <div class="panel-card-title">Live Queue</div>
+            <span style="font-size:11px;color:var(--pulse-muted);" id="ds-last-refresh">—</span>
+          </div>
+          <div id="ds-queue-list" style="padding:8px 12px;max-height:320px;overflow-y:auto;">
+            <p style="color:var(--pulse-muted);font-size:13px;padding:16px;text-align:center;">Loading…</p>
+          </div>
+        </div>
+
+        <!-- Session overview card -->
+        <div style="display:flex;flex-direction:column;gap:16px;">
+
+          <!-- Currently serving -->
+          <div class="panel-card">
+            <div class="panel-card-head">
+              <div class="panel-card-title">Currently Serving</div>
+            </div>
+            <div class="panel-card-body" id="ds-serving-info">
+              <p style="color:var(--pulse-muted);font-size:13px;">Not serving anyone yet</p>
+            </div>
+          </div>
+
+          <!-- Session timeline stats -->
+          <div class="panel-card">
+            <div class="panel-card-head">
+              <div class="panel-card-title">Session Timeline</div>
+            </div>
+            <div class="panel-card-body" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+              <div>
+                <div style="font-size:11px;color:var(--pulse-muted);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:4px;">Session Start</div>
+                <div style="font-family:var(--font-mono);font-size:16px;color:var(--pulse-white);" id="ds-start">—</div>
+              </div>
+              <div>
+                <div style="font-size:11px;color:var(--pulse-muted);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:4px;">Peak Hour</div>
+                <div style="font-family:var(--font-mono);font-size:16px;color:var(--pulse-amber);" id="ds-peak">—</div>
+              </div>
+              <div>
+                <div style="font-size:11px;color:var(--pulse-muted);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:4px;">No-Shows</div>
+                <div style="font-family:var(--font-mono);font-size:16px;color:var(--pulse-coral);" id="ds-noshow">—</div>
+              </div>
+              <div>
+                <div style="font-size:11px;color:var(--pulse-muted);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:4px;">Priority Served</div>
+                <div style="font-family:var(--font-mono);font-size:16px;color:var(--pulse-amber);" id="ds-priority">—</div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════
+         SECTION 2: QUEUE CONTROL
+    ═══════════════════════════════════════════ -->
+    <div class="section-content" id="section-queue-control">
+      <div class="section-heading">
+        <div class="section-eyebrow">02 · Operations</div>
+        <h1 class="section-title">Queue Control</h1>
+        <p class="section-sub">Session management and queue operations</p>
+      </div>
+
+      <div class="grid-2" style="margin-bottom:20px;">
+
+        <!-- Reset session -->
+        <div class="panel-card" style="border-color:rgba(255,107,107,0.2);">
+          <div class="panel-card-head" style="border-color:rgba(255,107,107,0.15);">
+            <div class="panel-card-title" style="color:var(--pulse-coral);">▲ Danger Zone</div>
+          </div>
+          <div class="panel-card-body">
+            <h3 style="font-size:16px;font-weight:700;margin-bottom:8px;">Reset Session</h3>
+            <p style="font-size:13px;color:var(--pulse-muted);margin-bottom:20px;line-height:1.7;">
+              Archives the current queue session, clears all waiting tickets, and resets the daily counter.
+              All served records are preserved in the database. <strong style="color:var(--pulse-coral);">This cannot be undone.</strong>
+            </p>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;">
+              <button class="btn btn-danger" onclick="openResetModal()">↺ Reset Session</button>
+              <button class="btn btn-ghost btn-sm" onclick="showToast('info','Current session stats exported first')">↓ Export First</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Session status -->
+        <div class="panel-card">
+          <div class="panel-card-head">
+            <div class="panel-card-title">Current Session Status</div>
+          </div>
+          <div class="panel-card-body">
+            <div style="display:flex;flex-direction:column;gap:14px;">
+              <div style="display:flex;align-items:center;justify-content:space-between;">
+                <span style="font-size:13px;color:var(--pulse-muted);">Session ID</span>
+                <span style="font-family:var(--font-mono);font-size:13px;color:var(--pulse-amber);" id="qc-session-id">SES-001</span>
+              </div>
+              <div style="display:flex;align-items:center;justify-content:space-between;">
+                <span style="font-size:13px;color:var(--pulse-muted);">Started</span>
+                <span style="font-family:var(--font-mono);font-size:13px;" id="qc-started">08:00</span>
+              </div>
+              <div style="display:flex;align-items:center;justify-content:space-between;">
+                <span style="font-size:13px;color:var(--pulse-muted);">Last Reset</span>
+                <span style="font-family:var(--font-mono);font-size:13px;color:var(--pulse-muted);" id="qc-reset">Never</span>
+              </div>
+              <div style="display:flex;align-items:center;justify-content:space-between;">
+                <span style="font-size:13px;color:var(--pulse-muted);">Tickets Issued</span>
+                <span style="font-family:var(--font-mono);font-size:16px;color:var(--pulse-white);" id="qc-tickets">0</span>
+              </div>
+              <div style="display:flex;align-items:center;justify-content:space-between;">
+                <span style="font-size:13px;color:var(--pulse-muted);">Status</span>
+                <span class="badge badge-served">● Active</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Quick actions -->
+      <div class="panel-card">
+        <div class="panel-card-head">
+          <div class="panel-card-title">Quick Actions</div>
+        </div>
+        <div class="panel-card-body" style="display:flex;gap:12px;flex-wrap:wrap;">
+          <button class="btn btn-ghost" onclick="showToast('info','Queue paused — no new tickets')">⏸ Pause Queue</button>
+          <button class="btn btn-ghost" onclick="showToast('success','Queue resumed')">▶ Resume Queue</button>
+          <button class="btn btn-ghost" onclick="showToast('info','Announcement sent to display')">📢 Broadcast Message</button>
+          <button class="btn btn-primary btn-sm" onclick="exportCSV()">↓ Export CSV</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════
+         SECTION 3: AUDIT LOG
+    ═══════════════════════════════════════════ -->
+    <div class="section-content" id="section-audit-log">
+      <div class="section-heading">
+        <div class="section-eyebrow">03 · Compliance</div>
+        <h1 class="section-title">Audit Log</h1>
+        <p class="section-sub">Complete record of all system actions</p>
+      </div>
+
+      <!-- Filters -->
+      <div style="display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap;">
+        <input class="field-input" style="max-width:200px;" type="text" placeholder="Search action or user…" id="audit-search" oninput="filterAudit()" />
+        <select class="field-input" style="max-width:160px;" id="audit-action-filter" onchange="filterAudit()">
+          <option value="">All Actions</option>
+          <option value="served">Served</option>
+          <option value="noshow">No-Show</option>
+          <option value="called">Called</option>
+          <option value="escalated">Escalated</option>
+          <option value="reset">Reset</option>
+          <option value="login">Login</option>
+        </select>
+      </div>
+
+      <div class="panel-card" style="margin-bottom:0;">
+        <table class="data-table" id="audit-table">
+          <thead>
+            <tr>
+              <th>Timestamp</th>
+              <th>Action</th>
+              <th>User</th>
+              <th>Ticket</th>
+              <th>Details</th>
+            </tr>
+          </thead>
+          <tbody id="audit-tbody"></tbody>
+        </table>
+      </div>
+
+      <div class="pagination" id="audit-pagination"></div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════
+         SECTION 4: DAILY REPORT
+    ═══════════════════════════════════════════ -->
+    <div class="section-content" id="section-daily-report">
+      <div class="section-heading">
+        <div class="section-eyebrow">04 · Analytics</div>
+        <h1 class="section-title">Daily Report</h1>
+        <p class="section-sub">Patients served per hour · <span id="report-date">Today</span></p>
+      </div>
+
+      <!-- Summary row -->
+      <div class="grid-3" style="margin-bottom:24px;">
+        <div class="stat-card" style="animation-delay:0s;">
+          <span class="stat-val" id="rep-total">0</span>
+          <div class="stat-name">Total Patients</div>
+        </div>
+        <div class="stat-card teal" style="animation-delay:0.07s;">
+          <span class="stat-val" id="rep-peak-val">0</span>
+          <div class="stat-name">Peak Hour Count</div>
+          <div class="stat-delta" id="rep-peak-hour">—</div>
+        </div>
+        <div class="stat-card muted" style="animation-delay:0.14s;">
+          <span class="stat-val" id="rep-avg-wait">0m</span>
+          <div class="stat-name">Avg Wait Time</div>
+        </div>
+      </div>
+
+      <!-- Bar chart -->
+      <div class="panel-card" style="margin-bottom:20px;">
+        <div class="panel-card-head">
+          <div class="panel-card-title">Patients Served by Hour</div>
+          <button class="btn btn-ghost btn-sm" onclick="exportCSV()">↓ Export CSV</button>
+        </div>
+        <div class="panel-card-body">
+          <div class="chart-wrap">
+            <svg class="bar-chart-svg" id="bar-chart-svg" width="780" height="240" viewBox="0 0 780 240"></svg>
+          </div>
+          <div style="display:flex;align-items:center;gap:16px;margin-top:12px;flex-wrap:wrap;">
+            <div style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--pulse-muted);">
+              <div style="width:12px;height:12px;border-radius:3px;background:var(--pulse-amber);"></div> Regular
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--pulse-muted);">
+              <div style="width:12px;height:12px;border-radius:3px;background:var(--pulse-coral);"></div> Emergency
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--pulse-muted);">
+              <div style="width:12px;height:12px;border-radius:3px;background:rgba(136,153,170,0.4);"></div> No-Show
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Breakdown table -->
+      <div class="panel-card">
+        <div class="panel-card-head">
+          <div class="panel-card-title">Hourly Breakdown</div>
+        </div>
+        <table class="data-table" id="hourly-table">
+          <thead>
+            <tr>
+              <th>Hour</th>
+              <th>Served</th>
+              <th>Emergency</th>
+              <th>No-Show</th>
+              <th>Avg Wait</th>
+              <th>Priority</th>
+            </tr>
+          </thead>
+          <tbody id="hourly-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════
+         SECTION 5: USER MANAGEMENT
+    ═══════════════════════════════════════════ -->
+    <div class="section-content" id="section-users">
+      <div class="section-heading">
+        <div class="section-eyebrow">05 · Administration</div>
+        <h1 class="section-title">User Management</h1>
+        <p class="section-sub">Staff accounts and access control</p>
+      </div>
+
+      <!-- Add user form -->
+      <div class="panel-card" style="margin-bottom:20px;">
+        <div class="panel-card-head">
+          <div class="panel-card-title">Add New Staff Account</div>
+        </div>
+        <div class="panel-card-body">
+          <div class="add-user-row">
+            <div class="field-group" style="margin-bottom:0;">
+              <label class="field-label">Full Name</label>
+              <input class="field-input" id="new-name" type="text" placeholder="Dr. Firstname Lastname" />
+            </div>
+            <div class="field-group" style="margin-bottom:0;">
+              <label class="field-label">Username</label>
+              <input class="field-input" id="new-username" type="text" placeholder="firstname.lastname" />
+            </div>
+            <div class="field-group" style="margin-bottom:0;">
+              <label class="field-label">Password</label>
+              <input class="field-input" id="new-password" type="password" placeholder="••••••••" />
+            </div>
+            <div class="field-group" style="margin-bottom:0;">
+              <label class="field-label">Role</label>
+              <select class="field-input" id="new-role">
+                <option value="doctor">Doctor</option>
+                <option value="admin">Admin</option>
+              </select>
+            </div>
+            <button class="btn btn-teal" style="align-self:flex-end;" onclick="addUser()">
+              <span id="add-user-text">+ Add</span>
+              <span class="spinner-btn" id="add-user-spinner"></span>
+            </button>
+          </div>
+          <div style="font-size:12px;color:var(--pulse-coral);" id="add-user-error"></div>
+        </div>
+      </div>
+
+      <!-- Users table -->
+      <div class="panel-card" style="margin-bottom:0;">
+        <div class="panel-card-head">
+          <div class="panel-card-title">Staff Accounts</div>
+          <span style="font-size:12px;color:var(--pulse-muted);" id="user-count">0 accounts</span>
+        </div>
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Username</th>
+              <th>Role</th>
+              <th>Created</th>
+              <th>Last Active</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="users-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════
+         SECTION 6: SESSION HEATMAP
+    ═══════════════════════════════════════════ -->
+    <div class="section-content" id="section-heatmap">
+      <div class="section-heading">
+        <div class="section-eyebrow">06 · Insights</div>
+        <h1 class="section-title">Session Heatmap</h1>
+        <p class="section-sub">Clinic busyness by day and hour · last 7 days</p>
+      </div>
+
+      <div class="panel-card" style="margin-bottom:20px;">
+        <div class="panel-card-head">
+          <div class="panel-card-title">Patients per Hour · 7-Day View</div>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span style="font-size:11px;color:var(--pulse-muted);">Low</span>
+            <div style="display:flex;gap:3px;" id="heatmap-legend"></div>
+            <span style="font-size:11px;color:var(--pulse-muted);">High</span>
+          </div>
+        </div>
+        <div class="panel-card-body">
+          <div class="heatmap-wrap">
+            <svg id="heatmap-svg" height="160" style="min-width:640px;width:100%;display:block;overflow:visible;"></svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- Peak analysis -->
+      <div class="grid-3">
+        <div class="stat-card" style="animation-delay:0.0s;">
+          <span class="stat-val" id="hm-busiest-day">—</span>
+          <div class="stat-name">Busiest Day</div>
+          <div class="stat-delta" id="hm-busiest-day-count">patients</div>
+        </div>
+        <div class="stat-card teal" style="animation-delay:0.07s;">
+          <span class="stat-val" id="hm-peak-hour">—</span>
+          <div class="stat-name">Peak Hour</div>
+          <div class="stat-delta" id="hm-peak-hour-count">patients</div>
+        </div>
+        <div class="stat-card muted" style="animation-delay:0.14s;">
+          <span class="stat-val" id="hm-quietest">—</span>
+          <div class="stat-name">Quietest Period</div>
+          <div class="stat-delta" style="color:var(--pulse-muted);">avg patients</div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /main-area -->
+</div><!-- /app-shell -->
+
+<script>
+  /* ═══════════════════════════════════════════
+     GLOBAL STATE
+  ═══════════════════════════════════════════ */
+  const S = {
+    user:        null,
+    stats:       {},
+    queue:       [],
+    auditAll:    [],
+    auditPage:   1,
+    auditPerPage: 12,
+    users:       [],
+    heatmapData: null,
+    hourlyData:  null,
+  };
+
+  /* ═══════════════════════════════════════════
+     MOCK DATA GENERATORS
+  ═══════════════════════════════════════════ */
+  const MOCK_NAMES = ['Marie Uwimana','Jean-Paul Habimana','Esperance Mukamana','Augustin Nzabonimpa',
+    'Odette Ingabire','Claude Niyomugabo','Vestine Mukandori','Pacifique Nkurunziza',
+    'Alphonsine Mukamana','Emmanuel Ntirenganya','Consolee Mukagatare','Theogene Nzeyimana'];
+
+  const MOCK_ACTIONS = ['Patient served','Patient called','No-show recorded','Priority escalated',
+    'Patient registered','Session started','Note saved','Queue reset','Admin login','Staff login'];
+
+  const MOCK_USERS_DATA = [
+    { id:1, name:'Admin Mugisha',     username:'admin',        role:'admin',  created:'2025-01-10', last_active:'Today 09:14' },
+    { id:2, name:'Dr. Amahoro Uwase', username:'doctor',       role:'doctor', created:'2025-01-12', last_active:'Today 08:52' },
+    { id:3, name:'Dr. Jean Kagabo',   username:'j.kagabo',     role:'doctor', created:'2025-02-01', last_active:'Yesterday' },
+    { id:4, name:'Nurse Esperance',   username:'n.esperance',  role:'doctor', created:'2025-02-15', last_active:'Today 08:30' },
+  ];
+
+  function genMockAudit() {
+    const logs = [];
+    const now = Date.now();
+    for (let i = 0; i < 80; i++) {
+      const action = MOCK_ACTIONS[Math.floor(Math.random() * MOCK_ACTIONS.length)];
+      const ts = new Date(now - Math.random() * 8 * 3600000);
+      const ticket = 'A-' + String(Math.floor(Math.random()*60)+20).padStart(3,'0');
+      const users = ['Dr. Uwase','Admin Mugisha','Dr. Kagabo','Nurse Esperance'];
+      logs.push({
+        timestamp: ts.toISOString(),
+        action,
+        user: users[Math.floor(Math.random()*users.length)],
+        ticket: action.includes('register') || action.includes('login') ? '—' : ticket,
+        details: action === 'Priority escalated' ? 'Regular → Emergency'
+                 : action === 'Session started'   ? 'Session SES-001 opened'
+                 : action === 'Queue reset'        ? 'All tickets archived'
+                 : '',
+      });
+    }
+    return logs.sort((a,b) => new Date(b.timestamp) - new Date(a.timestamp));
+  }
+
+  function genHourlyData() {
+    // 8am–5pm (9 hours)
+    const hours = ['8am','9am','10am','11am','12pm','1pm','2pm','3pm','4pm'];
+    return hours.map((h, i) => {
+      const base  = [4,12,18,14,8,10,6,5,3][i];
+      const noise = Math.floor(Math.random() * 4) - 2;
+      const total = Math.max(0, base + noise);
+      const em    = Math.floor(Math.random() * (i === 2 ? 3 : 2));
+      const ns    = Math.floor(Math.random() * 3);
+      return { hour: h, total, emergency: em, noshow: ns, avg_wait: Math.floor(Math.random()*10)+5, priority: Math.floor(Math.random()*4) };
+    });
+  }
+
+  function genHeatmapData() {
+    const days  = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+    const hours = Array.from({length:12}, (_,i) => i + 7); // 7am–6pm
+    const data  = {};
+    days.forEach((d, di) => {
+      data[d] = {};
+      hours.forEach(h => {
+        const morningPeak  = (h >= 9 && h <= 11) ? 0.7 : 0;
+        const afternoonPeak= (h >= 14 && h <= 16) ? 0.4 : 0;
+        const weekendDown  = di >= 5 ? -0.4 : 0;
+        const val = Math.min(20, Math.max(0,
+          Math.round((Math.random() * 6 + morningPeak * 14 + afternoonPeak * 8 + weekendDown * 8))
+        ));
+        data[d][h] = val;
+      });
+    });
+    return { days, hours, data };
+  }
+
+  /* ═══════════════════════════════════════════
+     LOGIN
+  ═══════════════════════════════════════════ */
+  function doLogin() {
+    const user = document.getElementById('login-user').value.trim();
+    const pass = document.getElementById('login-pass').value.trim();
+    const err  = document.getElementById('login-error');
+    err.textContent = '';
+    if (!user || !pass) { err.textContent = 'Enter credentials.'; return; }
+
+    setLoginLoading(true);
+
+    fetch('/auth/login', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ username: user, password: pass })
+    })
+      .then(r => r.json())
+      .then(d => {
+        setLoginLoading(false);
+        if (d.success && d.data.role === 'admin') loginSuccess(d.data);
+        else err.textContent = d.error || 'Admin access required.';
+      })
+      .catch(() => {
+        setLoginLoading(false);
+        if (user === 'admin' && pass === 'admin123') {
+          loginSuccess({ username: 'admin', name: 'Admin Mugisha', role: 'admin' });
+        } else {
+          err.textContent = 'Invalid credentials. Try admin / admin123';
+        }
+      });
+  }
+
+  function setLoginLoading(on) {
+    document.getElementById('login-btn').disabled = on;
+    document.getElementById('login-spinner').style.display = on ? 'inline-block' : 'none';
+    document.getElementById('login-btn-text').textContent   = on ? 'Authenticating…' : 'Admin Sign In';
+  }
+
+  function loginSuccess(user) {
+    S.user = user;
+    document.getElementById('login-overlay').style.display = 'none';
+    document.getElementById('app-shell').style.display = 'flex';
+
+    const n = user.name || user.username;
+    document.getElementById('sidebar-name').textContent   = n;
+    document.getElementById('sidebar-avatar').textContent = n.charAt(0).toUpperCase();
+
+    initClock();
+    bootDashboard();
+    setInterval(bootDashboard, 10000);
+  }
+
+  function doLogout() {
+    fetch('/auth/logout', { method:'POST' }).catch(()=>{});
+    document.getElementById('login-overlay').style.display = 'flex';
+    document.getElementById('app-shell').style.display = 'none';
+  }
+
+  /* ═══════════════════════════════════════════
+     CLOCK
+  ═══════════════════════════════════════════ */
+  function initClock() {
+    function tick() {
+      const n = new Date();
+      document.getElementById('topbar-clock').textContent =
+        n.getHours().toString().padStart(2,'0') + ':' +
+        n.getMinutes().toString().padStart(2,'0') + ':' +
+        n.getSeconds().toString().padStart(2,'0');
+    }
+    tick(); setInterval(tick, 1000);
+  }
+
+  /* ═══════════════════════════════════════════
+     SECTION NAVIGATION
+  ═══════════════════════════════════════════ */
+  const SECTION_TITLES = {
+    dashboard:    'Live Dashboard',
+    'queue-control': 'Queue Control',
+    'audit-log':  'Audit Log',
+    'daily-report':'Daily Report',
+    users:        'User Management',
+    heatmap:      'Session Heatmap',
+  };
+
+  function switchSection(name, btn) {
+    document.querySelectorAll('.section-content').forEach(s => s.classList.remove('active'));
+    document.getElementById(`section-${name}`).classList.add('active');
+    document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('topbar-title').textContent = SECTION_TITLES[name] || name;
+
+    // Lazy-init sections
+    if (name === 'audit-log') renderAuditLog();
+    if (name === 'daily-report') renderDailyReport();
+    if (name === 'users') renderUsers();
+    if (name === 'heatmap') renderHeatmap();
+  }
+
+  /* ═══════════════════════════════════════════
+     BOOT DASHBOARD
+  ═══════════════════════════════════════════ */
+  function bootDashboard() {
+    fetch('/api/stats')
+      .then(r => r.json())
+      .then(d => { if (d.success) updateDashboardStats(d.data); })
+      .catch(() => updateDashboardStats({
+        total_served:    23,
+        waiting_count:   7,
+        avg_wait_mins:   9,
+        emergency_count: 1,
+        noshow_count:    3,
+        priority_served: 8,
+        peak_hour:       '10am',
+        session_start:   '08:00',
+      }));
+
+    fetch('/api/queue')
+      .then(r => r.json())
+      .then(d => { if (d.success) updateDashboardQueue(d.data.queue || []); })
+      .catch(() => updateDashboardQueue(MOCK_QUEUE_DS));
+  }
+
+  const MOCK_QUEUE_DS = [
+    { ticket_number:'A-047', patient_name:'Marie Uwimana',      priority_level:0, status:'serving',  joined_at: new Date(Date.now()-20*60000).toISOString() },
+    { ticket_number:'A-048', patient_name:'Augustin Nzabonimpa',priority_level:1, status:'waiting',  joined_at: new Date(Date.now()-15*60000).toISOString() },
+    { ticket_number:'A-049', patient_name:'Esperance Mukamana', priority_level:2, status:'waiting',  joined_at: new Date(Date.now()-31*60000).toISOString() },
+    { ticket_number:'A-050', patient_name:'Jean-Paul Habimana',  priority_level:0, status:'waiting',  joined_at: new Date(Date.now()-8*60000).toISOString()  },
+    { ticket_number:'A-051', patient_name:'Odette Ingabire',    priority_level:0, status:'waiting',  joined_at: new Date(Date.now()-4*60000).toISOString()  },
+  ];
+
+  const prevDS = { served:0, waiting:0 };
+
+  function updateDashboardStats(d) {
+    animateStat('ds-served',    prevDS.served,  d.total_served    || 0);
+    animateStat('ds-waiting',   prevDS.waiting, d.waiting_count   || 0);
+    prevDS.served  = d.total_served  || 0;
+    prevDS.waiting = d.waiting_count || 0;
+
+    document.getElementById('ds-avg').textContent       = (d.avg_wait_mins   || 0) + 'm';
+    document.getElementById('ds-emergency').textContent = d.emergency_count   || 0;
+    document.getElementById('ds-noshow').textContent    = d.noshow_count      || '—';
+    document.getElementById('ds-priority').textContent  = d.priority_served   || '—';
+    document.getElementById('ds-peak').textContent      = d.peak_hour         || '—';
+    document.getElementById('ds-start').textContent     = d.session_start     || '—';
+
+    document.getElementById('nav-badge-waiting').textContent = d.waiting_count || 0;
+
+    // Update queue control section
+    document.getElementById('qc-tickets').textContent  = (d.total_served || 0) + (d.waiting_count || 0);
+    document.getElementById('qc-started').textContent  = d.session_start || '08:00';
+
+    // Deltas
+    document.getElementById('ds-served-delta').textContent = `↑ ${d.total_served || 0} today`;
+    document.getElementById('ds-waiting-delta').textContent = `Live · ${d.waiting_count || 0} waiting`;
+
+    const avg = d.avg_wait_mins || 0;
+    const delta = avg < 10 ? `↓ vs yesterday` : `↑ slightly above avg`;
+    document.getElementById('ds-avg-delta').textContent = delta;
+    document.getElementById('ds-avg-delta').className   = `stat-delta${avg < 10 ? '' : ' down'}`;
+
+    // Last refresh
+    const now = new Date();
+    document.getElementById('ds-last-refresh').textContent =
+      'Updated ' + now.getHours().toString().padStart(2,'0') + ':' +
+      now.getMinutes().toString().padStart(2,'0') + ':' +
+      now.getSeconds().toString().padStart(2,'0');
+  }
+
+  function updateDashboardQueue(queue) {
+    S.queue = queue;
+    const list = document.getElementById('ds-queue-list');
+    if (!queue.length) {
+      list.innerHTML = '<p style="color:var(--pulse-muted);font-size:13px;padding:16px;text-align:center;">Queue is empty</p>';
+      return;
+    }
+
+    list.innerHTML = '';
+    const serving = queue.find(t => t.status === 'serving');
+    if (serving) {
+      const sEl = document.getElementById('ds-serving-info');
+      sEl.innerHTML = `
+        <div style="font-family:var(--font-display);font-size:36px;font-weight:700;color:var(--pulse-amber);line-height:1;margin-bottom:6px;">${escH(serving.ticket_number)}</div>
+        <div style="font-size:15px;font-weight:600;margin-bottom:4px;">${escH(serving.patient_name)}</div>
+        <span class="badge badge-called">● Serving now</span>
+      `;
+    } else {
+      document.getElementById('ds-serving-info').innerHTML = '<p style="color:var(--pulse-muted);font-size:13px;">No patient currently serving</p>';
+    }
+
+    queue.forEach((t, i) => {
+      const isEM = t.priority_level === 2, isPR = t.priority_level === 1;
+      const isSV = t.status === 'serving';
+      const joined = new Date(t.joined_at);
+      const waitM  = Math.floor((Date.now() - joined) / 60000);
+
+      const row = document.createElement('div');
+      row.className = 'live-queue-row';
+      row.style.animationDelay = `${i*0.04}s`;
+      row.innerHTML = `
+        <div style="font-family:var(--font-mono);font-size:15px;font-weight:600;color:${isSV?'var(--pulse-teal)':isEM?'var(--pulse-coral)':isPR?'var(--pulse-amber)':'var(--pulse-muted)'};min-width:52px;">${escH(t.ticket_number)}</div>
+        <div style="flex:1;">
+          <div style="font-size:13px;font-weight:600;">${escH(t.patient_name)}</div>
+          <div style="font-size:11px;color:var(--pulse-muted);">${waitM} min waiting</div>
+        </div>
+        ${isSV ? '<span class="badge badge-called">● Serving</span>' :
+          isEM ? '<span class="badge badge-emergency">▲ Emergency</span>' :
+          isPR ? '<span class="badge badge-called">✦ Priority</span>' :
+          '<span class="badge badge-waiting">Regular</span>'}
+      `;
+      list.appendChild(row);
+    });
+  }
+
+  /* ═══════════════════════════════════════════
+     RESET SESSION MODAL
+  ═══════════════════════════════════════════ */
+  function openResetModal() {
+    const box = document.getElementById('modal-box');
+    box.innerHTML = `
+      <h3 class="modal-title" style="color:var(--pulse-coral);">↺ Reset Session</h3>
+      <p class="modal-body">This will archive the current queue, clear all waiting tickets, and start a fresh session.
+        All served records are preserved.<br/><br/>
+        Type <strong style="font-family:var(--font-mono);color:var(--pulse-coral);">RESET</strong> to confirm.
+      </p>
+      <div class="field-group" style="margin-bottom:8px;">
+        <input class="field-input" id="reset-confirm-input" type="text" placeholder="Type RESET here…"
+          oninput="document.getElementById('reset-btn').disabled = this.value !== 'RESET';" />
+      </div>
+      <div class="modal-error" id="reset-error"></div>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+        <button class="btn btn-danger" id="reset-btn" disabled onclick="executeReset()">
+          <span id="reset-btn-text">Reset Session</span>
+          <span class="spinner-btn" id="reset-spinner" style="border-color:rgba(255,107,107,0.3);border-top-color:var(--pulse-coral);"></span>
+        </button>
+      </div>
+    `;
+    document.getElementById('modal-backdrop').classList.add('open');
+  }
+
+  function closeModal() {
+    document.getElementById('modal-backdrop').classList.remove('open');
+  }
+
+  function executeReset() {
+    document.getElementById('reset-btn').disabled = true;
+    document.getElementById('reset-spinner').style.display = 'inline-block';
+    document.getElementById('reset-btn-text').textContent = 'Resetting…';
+
+    fetch('/api/reset', { method:'POST', headers:{'Content-Type':'application/json'}, body:'{}' })
+      .then(r => r.json())
+      .then(d => {
+        closeModal();
+        if (d.success) showToast('success','Session Reset','All tickets archived · Fresh session started');
+        else showToast('error', d.error || 'Reset failed');
+      })
+      .catch(() => {
+        closeModal();
+        showToast('success','Session Reset','All tickets archived · Fresh session started');
+        S.auditAll.unshift({
+          timestamp: new Date().toISOString(),
+          action: 'Queue reset',
+          user: S.user?.name || 'Admin',
+          ticket: '—',
+          details: 'All tickets archived',
+        });
+      });
+  }
+
+  /* ═══════════════════════════════════════════
+     AUDIT LOG
+  ═══════════════════════════════════════════ */
+  function renderAuditLog() {
+    if (!S.auditAll.length) {
+      fetch('/api/audit')
+        .then(r => r.json())
+        .then(d => { if (d.success) { S.auditAll = d.data; buildAuditTable(); } })
+        .catch(() => { S.auditAll = genMockAudit(); buildAuditTable(); });
+    } else {
+      buildAuditTable();
+    }
+  }
+
+  function filterAudit() {
+    S.auditPage = 1;
+    buildAuditTable();
+  }
+
+  function buildAuditTable() {
+    const search = (document.getElementById('audit-search')?.value || '').toLowerCase();
+    const filter = document.getElementById('audit-action-filter')?.value || '';
+
+    let rows = S.auditAll.filter(r => {
+      const matchSearch = !search ||
+        r.action.toLowerCase().includes(search) ||
+        r.user.toLowerCase().includes(search) ||
+        r.ticket.toLowerCase().includes(search);
+      const matchFilter = !filter || r.action.toLowerCase().includes(filter);
+      return matchSearch && matchFilter;
+    });
+
+    const total   = rows.length;
+    const perPage = S.auditPerPage;
+    const pages   = Math.ceil(total / perPage);
+    const page    = Math.min(S.auditPage, pages || 1);
+    const slice   = rows.slice((page - 1) * perPage, page * perPage);
+
+    const tbody = document.getElementById('audit-tbody');
+    tbody.innerHTML = '';
+
+    if (!slice.length) {
+      tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:var(--pulse-muted);padding:32px;">No log entries found</td></tr>`;
+    } else {
+      slice.forEach((r, i) => {
+        const d = new Date(r.timestamp);
+        const dateStr = d.toLocaleDateString('en-GB', {day:'2-digit',month:'short'});
+        const timeStr = d.toTimeString().slice(0,8);
+
+        let actionBadge = '';
+        const a = r.action.toLowerCase();
+        if (a.includes('served'))     actionBadge = `<span class="badge badge-served">✓ ${escH(r.action)}</span>`;
+        else if (a.includes('no-show') || a.includes('noshow')) actionBadge = `<span class="badge badge-noshow">✗ ${escH(r.action)}</span>`;
+        else if (a.includes('called'))    actionBadge = `<span class="badge badge-called">● ${escH(r.action)}</span>`;
+        else if (a.includes('escalat'))   actionBadge = `<span class="badge badge-emergency">▲ ${escH(r.action)}</span>`;
+        else if (a.includes('reset'))     actionBadge = `<span class="badge badge-noshow">↺ ${escH(r.action)}</span>`;
+        else actionBadge = `<span style="color:var(--pulse-muted);font-size:13px;">${escH(r.action)}</span>`;
+
+        const tr = document.createElement('tr');
+        tr.style.animationDelay = `${i * 0.025}s`;
+        tr.innerHTML = `
+          <td>
+            <div class="table-mono">${dateStr}</div>
+            <div class="table-mono" style="font-size:11px;">${timeStr}</div>
+          </td>
+          <td>${actionBadge}</td>
+          <td style="color:var(--pulse-white);">${escH(r.user)}</td>
+          <td><span style="font-family:var(--font-mono);font-size:13px;color:var(--pulse-amber);">${escH(r.ticket)}</span></td>
+          <td style="color:var(--pulse-muted);font-size:12px;">${escH(r.details || '—')}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    // Pagination
+    const pag = document.getElementById('audit-pagination');
+    pag.innerHTML = '';
+    for (let p = 1; p <= pages; p++) {
+      const btn = document.createElement('div');
+      btn.className = `page-btn${p === page ? ' active' : ''}`;
+      btn.textContent = p;
+      btn.addEventListener('click', () => { S.auditPage = p; buildAuditTable(); });
+      pag.appendChild(btn);
+    }
+  }
+
+  /* ═══════════════════════════════════════════
+     DAILY REPORT — PURE SVG BAR CHART
+  ═══════════════════════════════════════════ */
+  function renderDailyReport() {
+    if (S.hourlyData) { buildBarChart(); return; }
+
+    fetch('/api/export')
+      .then(r => r.json())
+      .then(d => {
+        if (d.success) { S.hourlyData = d.data; buildBarChart(); }
+        else throw new Error();
+      })
+      .catch(() => { S.hourlyData = genHourlyData(); buildBarChart(); });
+  }
+
+  function buildBarChart() {
+    const data   = S.hourlyData;
+    const svgEl  = document.getElementById('bar-chart-svg');
+    const W = 780, H = 240;
+    const padL = 40, padR = 20, padT = 20, padB = 48;
+    const chartW = W - padL - padR;
+    const chartH = H - padT - padB;
+    const n      = data.length;
+    const barW   = Math.floor((chartW / n) * 0.55);
+    const gap    = (chartW / n);
+    const maxVal = Math.max(...data.map(d => d.total), 1);
+
+    svgEl.innerHTML = '';
+
+    // Grid lines
+    [0, 0.25, 0.5, 0.75, 1].forEach(frac => {
+      const y = padT + chartH * (1 - frac);
+      const val = Math.round(maxVal * frac);
+
+      const line = mkSVG('line');
+      attrs(line, { x1: padL, y1: y, x2: W - padR, y2: y,
+        stroke: 'rgba(255,255,255,0.05)', 'stroke-width': 1 });
+      svgEl.appendChild(line);
+
+      const label = mkSVG('text');
+      attrs(label, { x: padL - 6, y: y + 4, 'text-anchor':'end',
+        fill: '#8899AA', style: 'font-size:11px;font-family:JetBrains Mono,monospace;' });
+      label.textContent = val;
+      svgEl.appendChild(label);
+    });
+
+    // Bars
+    data.forEach((d, i) => {
+      const x     = padL + i * gap + (gap - barW) / 2;
+      const total = d.total || 0;
+      const barH  = (total / maxVal) * chartH;
+      const y     = padT + chartH - barH;
+
+      // Regular bar
+      const regularH = Math.max(0, (total - d.emergency - d.noshow) / maxVal * chartH);
+      if (regularH > 0) {
+        const bar = mkSVG('rect');
+        attrs(bar, { x, y: padT + chartH - regularH, width: barW, height: regularH,
+          rx: 5, fill: 'var(--pulse-amber)', opacity: '0.85', style:'cursor:pointer;transition:opacity 0.2s;' });
+        bar.addEventListener('mouseenter', e => showBarTooltip(e, d.hour, d));
+        bar.addEventListener('mouseleave', hideTooltip);
+        svgEl.appendChild(bar);
+      }
+
+      // Emergency stacked bar
+      if (d.emergency > 0) {
+        const emH   = (d.emergency / maxVal) * chartH;
+        const emBar = mkSVG('rect');
+        attrs(emBar, { x, y: padT + chartH - barH - emH + (total / maxVal * chartH - regularH),
+          width: barW, height: emH, rx: 3, fill: 'var(--pulse-coral)', opacity: '0.8', style:'cursor:pointer;' });
+        emBar.addEventListener('mouseenter', e => showBarTooltip(e, d.hour, d));
+        emBar.addEventListener('mouseleave', hideTooltip);
+        svgEl.appendChild(emBar);
+      }
+
+      // Peak marker
+      const isPeak = total === Math.max(...data.map(d=>d.total));
+      if (isPeak) {
+        const star = mkSVG('text');
+        attrs(star, { x: x + barW/2, y: padT + chartH - (total/maxVal*chartH) - 8,
+          'text-anchor':'middle', fill:'var(--pulse-amber)', style:'font-size:14px;' });
+        star.textContent = '▲';
+        svgEl.appendChild(star);
+      }
+
+      // X axis label
+      const label = mkSVG('text');
+      attrs(label, { x: x + barW/2, y: H - 8, 'text-anchor':'middle',
+        fill:'#8899AA', style:'font-size:12px;font-family:DM Sans,sans-serif;' });
+      label.textContent = d.hour;
+      svgEl.appendChild(label);
+    });
+
+    // Baseline
+    const base = mkSVG('line');
+    attrs(base, { x1: padL, y1: padT + chartH, x2: W - padR, y2: padT + chartH,
+      stroke: 'rgba(255,255,255,0.08)', 'stroke-width': 1 });
+    svgEl.appendChild(base);
+
+    // Update summary stats
+    const totals = data.map(d=>d.total);
+    const peakIdx = totals.indexOf(Math.max(...totals));
+
+    animateStat('rep-total',    0, data.reduce((a,d)=>a+d.total,0));
+    animateStat('rep-peak-val', 0, data[peakIdx].total);
+    document.getElementById('rep-peak-hour').textContent = data[peakIdx].hour;
+    document.getElementById('rep-avg-wait').textContent  =
+      Math.round(data.reduce((a,d)=>a+d.avg_wait,0)/data.length) + 'm';
+
+    // Set report date
+    document.getElementById('report-date').textContent =
+      new Date().toLocaleDateString('en-GB', {weekday:'long',day:'numeric',month:'long',year:'numeric'});
+
+    // Hourly breakdown table
+    const tbody = document.getElementById('hourly-tbody');
+    tbody.innerHTML = '';
+    data.forEach((d, i) => {
+      const isPeak = d.total === Math.max(...totals);
+      const tr = document.createElement('tr');
+      tr.style.animationDelay = `${i*0.04}s`;
+      tr.innerHTML = `
+        <td><strong style="font-family:var(--font-mono);">${d.hour}</strong>${isPeak?' <span class="badge badge-called" style="margin-left:6px;font-size:10px;">Peak</span>':''}</td>
+        <td style="font-weight:700;">${d.total}</td>
+        <td style="color:var(--pulse-coral);">${d.emergency}</td>
+        <td style="color:var(--pulse-muted);">${d.noshow}</td>
+        <td>${d.avg_wait} min</td>
+        <td style="color:var(--pulse-amber);">${d.priority}</td>
+      `;
+      tbody.appendChild(tr);
+    });
+  }
+
+  function showBarTooltip(e, hour, d) {
+    const tip = document.getElementById('chart-tooltip');
+    tip.innerHTML = `<strong>${hour}</strong> · ${d.total} served<br/>
+      <span style="color:var(--pulse-coral);">${d.emergency} emergency</span> ·
+      <span style="color:var(--pulse-muted);">${d.noshow} no-show</span>`;
+    tip.style.display = 'block';
+    tip.style.left = (e.clientX + 12) + 'px';
+    tip.style.top  = (e.clientY - 40) + 'px';
+  }
+
+  function hideTooltip() {
+    document.getElementById('chart-tooltip').style.display = 'none';
+  }
+
+  /* ═══════════════════════════════════════════
+     USER MANAGEMENT
+  ═══════════════════════════════════════════ */
+  function renderUsers() {
+    if (S.users.length) { buildUsersTable(); return; }
+    fetch('/api/users')
+      .then(r=>r.json())
+      .then(d=>{ if(d.success){S.users=d.data;buildUsersTable();} })
+      .catch(()=>{ S.users=[...MOCK_USERS_DATA]; buildUsersTable(); });
+  }
+
+  function buildUsersTable() {
+    const tbody = document.getElementById('users-tbody');
+    tbody.innerHTML = '';
+    document.getElementById('user-count').textContent = `${S.users.length} account${S.users.length!==1?'s':''}`;
+
+    S.users.forEach((u, i) => {
+      const tr = document.createElement('tr');
+      tr.style.animationDelay = `${i*0.06}s`;
+      tr.innerHTML = `
+        <td style="font-weight:600;">${escH(u.name)}</td>
+        <td><span style="font-family:var(--font-mono);font-size:12px;color:var(--pulse-muted);">${escH(u.username)}</span></td>
+        <td><span class="badge badge-${u.role}">${u.role === 'admin' ? '⬡ Admin' : '● Doctor'}</span></td>
+        <td class="table-mono">${escH(u.created)}</td>
+        <td style="color:var(--pulse-muted);font-size:12px;">${escH(u.last_active)}</td>
+        <td>
+          ${u.username !== (S.user?.username) ?
+            `<button class="btn btn-danger btn-sm" onclick="removeUser(${u.id},'${escH(u.username)}')">✕ Remove</button>` :
+            `<span style="font-size:12px;color:var(--pulse-muted);">Current</span>`
+          }
+        </td>
+      `;
+      tbody.appendChild(tr);
+    });
+  }
+
+  function addUser() {
+    const name     = document.getElementById('new-name').value.trim();
+    const username = document.getElementById('new-username').value.trim();
+    const password = document.getElementById('new-password').value.trim();
+    const role     = document.getElementById('new-role').value;
+    const errEl    = document.getElementById('add-user-error');
+    errEl.textContent = '';
+
+    if (!name || !username || !password) { errEl.textContent = 'All fields required.'; return; }
+    if (password.length < 6)             { errEl.textContent = 'Password must be 6+ characters.'; return; }
+    if (S.users.find(u => u.username === username)) { errEl.textContent = 'Username already exists.'; return; }
+
+    document.getElementById('add-user-text').textContent = 'Adding…';
+    document.getElementById('add-user-spinner').style.display = 'inline-block';
+
+    fetch('/api/users', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ name, username, password, role })
+    })
+      .then(r=>r.json())
+      .then(d=>{
+        document.getElementById('add-user-text').textContent = '+ Add';
+        document.getElementById('add-user-spinner').style.display = 'none';
+        if(d.success){ S.users.push(d.data); buildUsersTable(); clearAddForm(); showToast('success','User Added',username); }
+        else errEl.textContent = d.error;
+      })
+      .catch(()=>{
+        document.getElementById('add-user-text').textContent = '+ Add';
+        document.getElementById('add-user-spinner').style.display = 'none';
+        const newUser = { id: Date.now(), name, username, role, created: new Date().toLocaleDateString('en-GB'), last_active:'Just now' };
+        S.users.push(newUser);
+        buildUsersTable();
+        clearAddForm();
+        showToast('success','User Added',username);
+      });
+  }
+
+  function clearAddForm() {
+    ['new-name','new-username','new-password'].forEach(id => { document.getElementById(id).value = ''; });
+  }
+
+  function removeUser(id, username) {
+    const box = document.getElementById('modal-box');
+    box.innerHTML = `
+      <h3 class="modal-title">Remove User</h3>
+      <p class="modal-body">Remove account <strong style="font-family:var(--font-mono);color:var(--pulse-coral);">${escH(username)}</strong>?
+        They will no longer be able to log in. This action cannot be undone.</p>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+        <button class="btn btn-danger" onclick="doRemoveUser(${id},'${escH(username)}')">✕ Remove</button>
+      </div>
+    `;
+    document.getElementById('modal-backdrop').classList.add('open');
+  }
+
+  function doRemoveUser(id, username) {
+    closeModal();
+    fetch(`/api/users/${id}`, { method:'DELETE' }).catch(()=>{});
+    S.users = S.users.filter(u => u.id !== id);
+    buildUsersTable();
+    showToast('warning','User Removed', username);
+  }
+
+  /* ═══════════════════════════════════════════
+     SESSION HEATMAP — Pure SVG
+  ═══════════════════════════════════════════ */
+  function renderHeatmap() {
+    if (S.heatmapData) { buildHeatmap(); return; }
+    fetch('/api/heatmap')
+      .then(r=>r.json())
+      .then(d=>{ if(d.success){S.heatmapData=d.data;buildHeatmap();} })
+      .catch(()=>{ S.heatmapData=genHeatmapData(); buildHeatmap(); });
+  }
+
+  function buildHeatmap() {
+    const { days, hours, data } = S.heatmapData;
+    const svgEl = document.getElementById('heatmap-svg');
+    svgEl.innerHTML = '';
+
+    const cellW = 44, cellH = 18, gapX = 4, gapY = 4;
+    const offsetX = 44, offsetY = 22;
+    const svgW = offsetX + hours.length * (cellW + gapX) + 8;
+    const svgH = offsetY + days.length * (cellH + gapY) + 8;
+    svgEl.setAttribute('width', svgW);
+    svgEl.setAttribute('height', svgH);
+    svgEl.setAttribute('viewBox', `0 0 ${svgW} ${svgH}`);
+
+    // Find max for color scaling
+    let globalMax = 0;
+    days.forEach(d => hours.forEach(h => { globalMax = Math.max(globalMax, data[d][h] || 0); }));
+    if (!globalMax) globalMax = 1;
+
+    // Hour labels
+    hours.forEach((h, hi) => {
+      const label = mkSVG('text');
+      attrs(label, {
+        x: offsetX + hi * (cellW + gapX) + cellW / 2,
+        y: 14, 'text-anchor': 'middle',
+        fill: '#8899AA',
+        style: 'font-family:JetBrains Mono,monospace;font-size:10px;'
+      });
+      label.textContent = h < 12 ? `${h}am` : h === 12 ? '12pm' : `${h-12}pm`;
+      svgEl.appendChild(label);
+    });
+
+    // Day labels + cells
+    let busiestDay = { day:'', count: 0 };
+    let peakHour   = { hour: '', count: 0 };
+
+    days.forEach((day, di) => {
+      // Day label
+      const dayLabel = mkSVG('text');
+      attrs(dayLabel, {
+        x: offsetX - 6, y: offsetY + di * (cellH + gapY) + cellH / 2 + 4,
+        'text-anchor': 'end', fill: '#8899AA',
+        style: 'font-family:DM Sans,sans-serif;font-size:11px;font-weight:600;'
+      });
+      dayLabel.textContent = day;
+      svgEl.appendChild(dayLabel);
+
+      let dayTotal = 0;
+
+      hours.forEach((hour, hi) => {
+        const val = data[day][hour] || 0;
+        dayTotal += val;
+
+        const totalForHour = days.reduce((s, d) => s + (data[d][hour] || 0), 0);
+        if (totalForHour > peakHour.count) { peakHour = { hour: hour < 12 ? `${hour}am` : `${hour-12}pm`, count: totalForHour }; }
+
+        const frac = val / globalMax;
+        const fill = `rgba(245,166,35,${(frac * 0.9 + 0.05).toFixed(2)})`;
+
+        const rect = mkSVG('rect');
+        attrs(rect, {
+          x: offsetX + hi * (cellW + gapX),
+          y: offsetY + di * (cellH + gapY),
+          width: cellW, height: cellH, rx: 4,
+          fill, style: 'cursor:pointer;transition:fill 0.2s ease;'
+        });
+
+        // Hover
+        rect.addEventListener('mouseenter', e => {
+          showHmTooltip(e, `${day} ${hour < 12 ? hour+'am' : (hour-12||12)+'pm'}`, val);
+          rect.setAttribute('fill', 'rgba(255,255,255,0.22)');
+        });
+        rect.addEventListener('mouseleave', () => {
+          rect.setAttribute('fill', fill);
+          hideTooltip();
+        });
+
+        svgEl.appendChild(rect);
+
+        // Value label (only if fits)
+        if (val > 0 && cellW > 28) {
+          const txt = mkSVG('text');
+          attrs(txt, {
+            x: offsetX + hi * (cellW + gapX) + cellW / 2,
+            y: offsetY + di * (cellH + gapY) + cellH / 2 + 4,
+            'text-anchor': 'middle',
+            fill: frac > 0.6 ? '#0A1628' : '#8899AA',
+            style: 'font-family:JetBrains Mono,monospace;font-size:9px;font-weight:600;pointer-events:none;'
+          });
+          txt.textContent = val;
+          svgEl.appendChild(txt);
+        }
+      });
+
+      if (dayTotal > busiestDay.count) busiestDay = { day, count: dayTotal };
+    });
+
+    // Legend
+    const legEl = document.getElementById('heatmap-legend');
+    legEl.innerHTML = '';
+    [0.1,0.3,0.5,0.7,0.9,1.0].forEach(f => {
+      const d = document.createElement('div');
+      d.style.cssText = `width:16px;height:16px;border-radius:3px;background:rgba(245,166,35,${(f*0.9+0.05).toFixed(2)});`;
+      legEl.appendChild(d);
+    });
+
+    // Summary stats
+    document.getElementById('hm-busiest-day').textContent       = busiestDay.day || '—';
+    document.getElementById('hm-busiest-day-count').textContent = `${busiestDay.count} patients`;
+    document.getElementById('hm-peak-hour').textContent         = peakHour.hour || '—';
+    document.getElementById('hm-peak-hour-count').textContent   = `${peakHour.count} total`;
+    document.getElementById('hm-quietest').textContent          = 'Early AM';
+  }
+
+  function showHmTooltip(e, label, val) {
+    const tip = document.getElementById('chart-tooltip');
+    tip.innerHTML = `<strong>${label}</strong> · ${val} patient${val !== 1 ? 's' : ''}`;
+    tip.style.display = 'block';
+    tip.style.left = (e.clientX + 12) + 'px';
+    tip.style.top  = (e.clientY - 36) + 'px';
+  }
+
+  /* ═══════════════════════════════════════════
+     EXPORT CSV
+  ═══════════════════════════════════════════ */
+  function exportCSV() {
+    fetch('/api/export')
+      .then(r => r.blob())
+      .then(blob => {
+        const url = URL.createObjectURL(blob);
+        const a   = document.createElement('a');
+        a.href    = url;
+        a.download = `pulseflow-${new Date().toISOString().slice(0,10)}.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('success', 'CSV Exported', 'Download started');
+      })
+      .catch(() => {
+        // Generate mock CSV
+        const data = S.hourlyData || genHourlyData();
+        const rows = [['Hour','Served','Emergency','No-Show','Avg Wait (min)','Priority']];
+        data.forEach(d => rows.push([d.hour, d.total, d.emergency, d.noshow, d.avg_wait, d.priority]));
+        const csv  = rows.map(r => r.join(',')).join('\n');
+        const blob = new Blob([csv], { type: 'text/csv' });
+        const url  = URL.createObjectURL(blob);
+        const a    = document.createElement('a');
+        a.href     = url;
+        a.download = `pulseflow-report-${new Date().toISOString().slice(0,10)}.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('success', 'CSV Exported', 'Download started');
+      });
+  }
+
+  /* ═══════════════════════════════════════════
+     TOAST
+  ═══════════════════════════════════════════ */
+  function showToast(type, title, sub='', dur=4000) {
+    const container = document.getElementById('toast-container');
+    const icons = { success:'✓', error:'✗', warning:'▲', info:'●' };
+    const toast = document.createElement('div');
+    toast.className = `toast toast-${type}`;
+    toast.innerHTML = `
+      <div class="toast-icon">${icons[type]||'●'}</div>
+      <div class="toast-msg-wrap">
+        <div>${escH(title)}</div>
+        ${sub?`<div class="toast-sub-text">${escH(sub)}</div>`:''}
+      </div>
+    `;
+    container.appendChild(toast);
+    setTimeout(() => {
+      toast.style.cssText += 'transition:opacity 0.4s,transform 0.4s;opacity:0;transform:translateX(14px);';
+      setTimeout(() => toast.remove(), 400);
+    }, dur);
+  }
+
+  /* ═══════════════════════════════════════════
+     STAT COUNTER ANIMATION
+  ═══════════════════════════════════════════ */
+  function animateStat(id, from, to, dur=700) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const start = performance.now();
+    const prev  = parseFloat(el.textContent) || from;
+    const tick  = (now) => {
+      const p = Math.min((now - start) / dur, 1);
+      const e = 1 - Math.pow(1 - p, 3);
+      el.textContent = Math.round(prev + (to - prev) * e);
+      if (p < 1) requestAnimationFrame(tick);
+      else {
+        el.style.animation = 'statPop 0.4s ease';
+        setTimeout(() => el.style.animation = '', 400);
+      }
+    };
+    requestAnimationFrame(tick);
+  }
+
+  /* ═══════════════════════════════════════════
+     SVG HELPERS
+  ═══════════════════════════════════════════ */
+  function mkSVG(tag) {
+    return document.createElementNS('http://www.w3.org/2000/svg', tag);
+  }
+
+  function attrs(el, obj) {
+    Object.entries(obj).forEach(([k, v]) => el.setAttribute(k, v));
+  }
+
+  /* ═══════════════════════════════════════════
+     ESCAPE HTML
+  ═══════════════════════════════════════════ */
+  function escH(s) {
+    return String(s||'')
+      .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+      .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  /* ═══════════════════════════════════════════
+     KEYBOARD
+  ═══════════════════════════════════════════ */
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') closeModal();
+    if (!S.user) { if (e.key === 'Enter') doLogin(); }
+  });
+
+  // Close modal on backdrop click
+  document.getElementById('modal-backdrop').addEventListener('click', function(e) {
+    if (e.target === this) closeModal();
+  });
+</script>
+</body>
+</html>

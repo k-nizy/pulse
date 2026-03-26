@@ -1,0 +1,10 @@
+pulseflow.db
+.env
+venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.db-shm
+*.db-wal
+.DS_Store

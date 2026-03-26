@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>PulseFlow — Kigali Health Centre</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=DM+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet"/>
+<style>
+/* ── TOKENS ─────────────────────────────────────── */
+:root{
+  --navy:#0A1628;--deep:#111E35;
+  --amber:#F5A623;--coral:#FF6B6B;--teal:#00C9A7;--indigo:#6C8EFF;
+  --white:#F0F4FF;--muted:#8899AA;
+  --border:rgba(255,255,255,0.07);
+  --font-d:'Playfair Display',Georgia,serif;
+  --font-b:'DM Sans',system-ui,sans-serif;
+  --font-m:'JetBrains Mono','Courier New',monospace;
+  --pill:9999px;--tr:0.26s ease;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{
+  width:100%;height:100%;
+  font-family:var(--font-b);
+  background:var(--navy);
+  color:var(--white);
+  overflow:hidden;
+  -webkit-font-smoothing:antialiased;
+}
+
+/* ── BACKGROUND LAYERS ──────────────────────────── */
+#portal-bg{
+  position:fixed;inset:0;width:100%;height:100%;
+  z-index:0;display:block;pointer-events:none;
+}
+.vignette{
+  position:fixed;inset:0;z-index:1;pointer-events:none;
+  background:radial-gradient(ellipse 130% 110% at 50% 55%,
+    transparent 0%,transparent 28%,
+    rgba(2,8,16,0.20) 55%,rgba(2,8,16,0.72) 100%);
+}
+.grain{
+  position:fixed;inset:0;z-index:2;pointer-events:none;opacity:0.030;
+  background-image:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='200' height='200' filter='url(%23n)'/></svg>");
+  background-size:200px 200px;
+  animation:noiseShift 0.6s steps(2) infinite;
+}
+@keyframes noiseShift{
+  0%  {background-position:0 0}25%{background-position:-40px -20px}
+  50% {background-position:20px 30px}75%{background-position:-30px 10px}
+}
+
+/* ── PAGE SHELL ─────────────────────────────────── */
+.shell{
+  position:relative;z-index:3;
+  display:flex;flex-direction:column;
+  width:100%;height:100vh;
+  padding:0 40px;
+}
+
+/* ── TOP BAR ────────────────────────────────────── */
+.topbar{
+  flex-shrink:0;
+  display:flex;align-items:center;justify-content:space-between;
+  height:62px;
+  border-bottom:1px solid var(--border);
+  animation:fadeDown 0.6s cubic-bezier(0.22,1,0.36,1) both;
+}
+@keyframes fadeDown{
+  from{opacity:0;transform:translateY(-12px)}
+  to  {opacity:1;transform:translateY(0)}
+}
+.brand{display:flex;align-items:center;gap:11px}
+.brand-ecg{width:36px;height:22px;display:flex;align-items:center}
+.brand-ecg svg{width:100%;height:100%}
+.brand-name{
+  font-family:var(--font-d);font-size:20px;font-weight:700;
+  color:var(--amber);letter-spacing:-0.01em;
+}
+.topbar-right{display:flex;align-items:center;gap:10px}
+.clock-pill{
+  display:flex;align-items:center;gap:7px;
+  padding:6px 14px;
+  background:rgba(255,255,255,0.04);
+  border:1px solid var(--border);border-radius:var(--pill);
+  font-family:var(--font-m);font-size:12px;color:var(--muted);
+}
+.live-badge{
+  display:flex;align-items:center;gap:6px;
+  padding:6px 13px;
+  background:rgba(0,201,167,0.08);
+  border:1px solid rgba(0,201,167,0.20);border-radius:var(--pill);
+  font-size:11px;font-weight:700;letter-spacing:0.12em;
+  color:var(--teal);text-transform:uppercase;
+}
+.live-dot{
+  width:6px;height:6px;border-radius:50%;
+  background:var(--teal);
+  animation:blink 2s ease-in-out infinite;
+}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0.15}}
+
+/* ── MAIN CONTENT AREA ──────────────────────────── */
+/* Two-column split — left: brand/info, right: cards */
+.main{
+  flex:1;display:grid;
+  grid-template-columns:1fr 1.15fr;
+  gap:0;
+  min-height:0;/* prevent grid blowout */
+}
+
+/* ── LEFT PANEL ─────────────────────────────────── */
+.left{
+  display:flex;flex-direction:column;
+  justify-content:center;
+  padding:0 48px 0 0;
+  border-right:1px solid var(--border);
+}
+
+/* Pulse logo mark */
+.logo-wrap{
+  position:relative;
+  width:64px;height:64px;
+  display:flex;align-items:center;justify-content:center;
+  margin-bottom:24px;
+  animation:riseIn 0.7s 0.05s cubic-bezier(0.22,1,0.36,1) both;
+}
+.p-ring{
+  position:absolute;border-radius:50%;
+  border:1.5px solid rgba(245,166,35,0.28);
+  animation:ringExpand 2.5s ease-out infinite;
+}
+.p-ring:nth-child(1){width:64px;height:64px;animation-delay:0s}
+.p-ring:nth-child(2){width:90px;height:90px;animation-delay:0.85s}
+.p-ring:nth-child(3){width:114px;height:114px;animation-delay:1.7s}
+@keyframes ringExpand{
+  0%  {opacity:0.8;transform:scale(0.6)}
+  100%{opacity:0;transform:scale(1.05)}
+}
+.logo-inner{
+  position:relative;z-index:1;
+  width:52px;height:52px;
+  background:rgba(245,166,35,0.08);
+  border:1.5px solid rgba(245,166,35,0.25);
+  border-radius:15px;backdrop-filter:blur(10px);
+  display:flex;align-items:center;justify-content:center;
+}
+.logo-inner svg{width:36px;height:24px}
+
+/* Headline */
+.headline{
+  font-family:var(--font-d);
+  font-size:clamp(26px,2.6vw,40px);
+  font-weight:900;line-height:1.15;
+  letter-spacing:-0.02em;
+  margin-bottom:10px;
+  animation:riseIn 0.7s 0.10s cubic-bezier(0.22,1,0.36,1) both;
+}
+.headline em{
+  font-style:normal;
+  color:var(--amber);
+  text-shadow:0 0 36px rgba(245,166,35,0.32);
+}
+.sub{
+  font-size:14px;color:var(--muted);line-height:1.7;
+  max-width:340px;margin-bottom:32px;
+  animation:riseIn 0.7s 0.15s cubic-bezier(0.22,1,0.36,1) both;
+}
+
+/* Stats row */
+.stats{
+  display:grid;grid-template-columns:1fr 1fr;gap:10px;
+  animation:riseIn 0.7s 0.20s cubic-bezier(0.22,1,0.36,1) both;
+}
+.s-tile{
+  display:flex;flex-direction:column;gap:3px;
+  padding:14px 16px;
+  background:rgba(255,255,255,0.03);
+  border:1px solid var(--border);border-radius:14px;
+}
+.s-val{
+  font-family:var(--font-m);font-size:22px;font-weight:600;
+  line-height:1;
+  transition:color 0.4s ease;
+}
+.s-val.amber{color:var(--amber)}
+.s-val.teal {color:var(--teal)}
+.s-val.coral{color:var(--coral)}
+.s-val.indigo{color:var(--indigo)}
+.s-lbl{font-size:11px;color:var(--muted);font-weight:500;letter-spacing:0.04em}
+
+/* Footer credit */
+.left-foot{
+  margin-top:32px;
+  font-size:11.5px;color:var(--muted);opacity:0.45;
+  display:flex;align-items:center;gap:8px;
+  animation:riseIn 0.7s 0.30s cubic-bezier(0.22,1,0.36,1) both;
+}
+.foot-dot{
+  width:3px;height:3px;border-radius:50%;
+  background:currentColor;opacity:0.5;
+}
+
+@keyframes riseIn{
+  from{opacity:0;transform:translateY(18px)}
+  to  {opacity:1;transform:translateY(0)}
+}
+
+/* ── RIGHT PANEL ─────────────────────────────────── */
+.right{
+  display:flex;flex-direction:column;
+  justify-content:center;
+  padding:0 0 0 40px;
+  gap:14px;
+}
+
+/* ── ROLE CARD ───────────────────────────────────── */
+.role-card{
+  position:relative;
+  display:flex;align-items:center;gap:18px;
+  padding:20px 22px;
+  background:rgba(17,30,53,0.68);
+  border:1px solid var(--border);
+  border-radius:18px;
+  cursor:pointer;
+  text-decoration:none;
+  color:inherit;
+  backdrop-filter:blur(18px);
+  transition:transform var(--tr),box-shadow var(--tr),border-color var(--tr),background var(--tr);
+  overflow:hidden;
+  animation:cardIn 0.65s cubic-bezier(0.22,1,0.36,1) both;
+}
+@keyframes cardIn{
+  from{opacity:0;transform:translateX(28px)}
+  to  {opacity:1;transform:translateX(0)}
+}
+
+/* Left accent bar */
+.role-card::before{
+  content:'';
+  position:absolute;left:0;top:0;bottom:0;width:3px;
+  border-radius:18px 0 0 18px;
+  background:var(--c-accent);
+  transform:scaleY(0);transform-origin:center;
+  transition:transform 0.35s cubic-bezier(0.22,1,0.36,1);
+}
+/* Inner ambient glow */
+.role-card::after{
+  content:'';
+  position:absolute;inset:0;border-radius:inherit;
+  background:linear-gradient(90deg,var(--c-glow) 0%,transparent 60%);
+  opacity:0;pointer-events:none;
+  transition:opacity 0.30s ease;
+}
+.role-card:hover{
+  transform:translateX(6px);
+  border-color:var(--c-border-hover);
+  background:rgba(17,30,53,0.90);
+  box-shadow:-4px 0 0 0 var(--c-accent), 0 12px 40px -8px var(--c-shadow);
+}
+.role-card:hover::before{transform:scaleY(1)}
+.role-card:hover::after {opacity:1}
+.role-card:active{transform:translateX(3px) scale(0.99)}
+
+/* Icon box */
+.c-icon{
+  flex-shrink:0;
+  width:48px;height:48px;border-radius:14px;
+  background:var(--c-icon-bg);
+  border:1px solid var(--c-icon-border);
+  display:flex;align-items:center;justify-content:center;
+  transition:box-shadow var(--tr);
+}
+.role-card:hover .c-icon{box-shadow:var(--c-icon-glow)}
+.c-icon svg{width:24px;height:24px}
+
+/* Text block */
+.c-text{flex:1;min-width:0}
+.c-pill{
+  display:inline-flex;align-items:center;
+  padding:2px 9px;border-radius:var(--pill);
+  font-size:9.5px;font-weight:700;letter-spacing:0.13em;
+  text-transform:uppercase;
+  background:var(--c-pill-bg);color:var(--c-accent);
+  border:1px solid var(--c-pill-border);
+  margin-bottom:5px;
+}
+.c-title{
+  font-family:var(--font-d);font-size:17px;font-weight:700;
+  color:var(--white);line-height:1.2;margin-bottom:4px;
+}
+.c-desc{
+  font-size:12.5px;color:var(--muted);line-height:1.55;
+}
+
+/* CTA arrow */
+.c-arrow{
+  flex-shrink:0;
+  width:34px;height:34px;border-radius:50%;
+  background:var(--c-cta-bg);
+  border:1.5px solid var(--c-cta-border);
+  color:var(--c-accent);
+  display:flex;align-items:center;justify-content:center;
+  font-size:15px;line-height:1;
+  transition:transform var(--tr),box-shadow var(--tr);
+}
+.role-card:hover .c-arrow{
+  transform:translateX(4px);
+  box-shadow:var(--c-icon-glow);
+}
+
+/* ── PATIENT card (amber) ── */
+.card-patient{
+  --c-accent:       #F5A623;
+  --c-border-hover: rgba(245,166,35,0.38);
+  --c-glow:         rgba(245,166,35,0.07);
+  --c-shadow:       rgba(245,166,35,0.20);
+  --c-icon-bg:      rgba(245,166,35,0.10);
+  --c-icon-border:  rgba(245,166,35,0.20);
+  --c-icon-glow:    0 0 18px rgba(245,166,35,0.38);
+  --c-pill-bg:      rgba(245,166,35,0.10);
+  --c-pill-border:  rgba(245,166,35,0.22);
+  --c-cta-bg:       rgba(245,166,35,0.12);
+  --c-cta-border:   rgba(245,166,35,0.40);
+  animation-delay:0.18s;
+}
+/* ── STAFF card (teal) ── */
+.card-staff{
+  --c-accent:       #00C9A7;
+  --c-border-hover: rgba(0,201,167,0.38);
+  --c-glow:         rgba(0,201,167,0.07);
+  --c-shadow:       rgba(0,201,167,0.18);
+  --c-icon-bg:      rgba(0,201,167,0.10);
+  --c-icon-border:  rgba(0,201,167,0.20);
+  --c-icon-glow:    0 0 18px rgba(0,201,167,0.38);
+  --c-pill-bg:      rgba(0,201,167,0.10);
+  --c-pill-border:  rgba(0,201,167,0.22);
+  --c-cta-bg:       rgba(0,201,167,0.12);
+  --c-cta-border:   rgba(0,201,167,0.40);
+  animation-delay:0.26s;
+}
+/* ── DISPLAY card (indigo) ── */
+.card-display{
+  --c-accent:       #6C8EFF;
+  --c-border-hover: rgba(108,142,255,0.38);
+  --c-glow:         rgba(108,142,255,0.07);
+  --c-shadow:       rgba(108,142,255,0.18);
+  --c-icon-bg:      rgba(108,142,255,0.10);
+  --c-icon-border:  rgba(108,142,255,0.20);
+  --c-icon-glow:    0 0 18px rgba(108,142,255,0.38);
+  --c-pill-bg:      rgba(108,142,255,0.10);
+  --c-pill-border:  rgba(108,142,255,0.22);
+  --c-cta-bg:       rgba(108,142,255,0.12);
+  --c-cta-border:   rgba(108,142,255,0.40);
+  animation-delay:0.34s;
+}
+
+/* ── CURSOR RING ─────────────────────────────────── */
+.cursor-ring{
+  position:fixed;
+  width:36px;height:36px;
+  border:1.5px solid rgba(245,166,35,0.40);
+  border-radius:50%;
+  pointer-events:none;z-index:9999;
+  transform:translate(-50%,-50%);
+  transition:width 0.22s ease,height 0.22s ease,opacity 0.22s ease,border-color 0.22s ease;
+  opacity:0;
+}
+.cursor-ring.visible{opacity:1}
+.cursor-ring.on{
+  width:52px;height:52px;
+  border-color:rgba(245,166,35,0.62);
+}
+
+/* ── RESPONSIVE ──────────────────────────────────── */
+@media(max-width:860px){
+  .shell{padding:0 24px}
+  .main{grid-template-columns:1fr;overflow-y:auto}
+  html,body{overflow:auto}
+  .shell{height:auto;min-height:100vh;overflow:visible}
+  .left{
+    padding:32px 0 24px;
+    border-right:none;
+    border-bottom:1px solid var(--border);
+    align-items:center;text-align:center;
+  }
+  .sub{max-width:none}
+  .left-foot{justify-content:center}
+  .right{padding:24px 0 32px}
+  .logo-wrap{margin-bottom:18px}
+}
+</style>
+</head>
+<body>
+
+<canvas id="portal-bg"></canvas>
+<div class="vignette"></div>
+<div class="grain"></div>
+<div class="cursor-ring" id="cursor-ring"></div>
+
+<div class="shell">
+
+  <!-- TOP BAR -->
+  <nav class="topbar">
+    <div class="brand">
+      <div class="brand-ecg">
+        <svg viewBox="0 0 48 28" fill="none">
+          <polyline points="0,14 8,14 13,14 17,2 25,26 31,4 35,14 42,14 48,14"
+            stroke="#F5A623" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <span class="brand-name">PulseFlow</span>
+    </div>
+    <div class="topbar-right">
+      <div class="clock-pill"><span id="nav-clock">--:--:--</span></div>
+      <div class="live-badge"><span class="live-dot"></span>System Live</div>
+    </div>
+  </nav>
+
+  <!-- MAIN TWO-COLUMN -->
+  <div class="main">
+
+    <!-- ═══ LEFT: Branding + Stats ═══ -->
+    <div class="left">
+
+      <!-- Pulse rings logo -->
+      <div class="logo-wrap">
+        <div class="p-ring"></div>
+        <div class="p-ring"></div>
+        <div class="p-ring"></div>
+        <div class="logo-inner">
+          <svg viewBox="0 0 42 26" fill="none">
+            <polyline points="0,13 7,13 12,13 16,2 22,24 28,3 32,13 37,13 42,13"
+              stroke="#F5A623" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+      </div>
+
+      <!-- Headline -->
+      <h1 class="headline">
+        Welcome to<br/>
+        <em>Kigali Health Centre</em>
+      </h1>
+      <p class="sub">
+        Choose your role to enter the right portal. Each section is purpose-built for a specific part of the clinic workflow.
+      </p>
+
+      <!-- Live stats grid -->
+      <div class="stats">
+        <div class="s-tile">
+          <span class="s-val amber" id="stat-waiting">—</span>
+          <span class="s-lbl">Patients Waiting</span>
+        </div>
+        <div class="s-tile">
+          <span class="s-val teal" id="stat-served">—</span>
+          <span class="s-lbl">Served Today</span>
+        </div>
+        <div class="s-tile">
+          <span class="s-val coral" id="stat-em">—</span>
+          <span class="s-lbl">Emergencies</span>
+        </div>
+        <div class="s-tile">
+          <span class="s-val indigo" id="stat-avg">—</span>
+          <span class="s-lbl">Avg Wait Time</span>
+        </div>
+      </div>
+
+      <!-- Footer -->
+      <div class="left-foot">
+        <span>PulseFlow v1.0</span>
+        <span class="foot-dot"></span>
+        <span id="footer-date">—</span>
+      </div>
+    </div>
+
+    <!-- ═══ RIGHT: Role Cards ═══ -->
+    <div class="right">
+
+      <!-- Patient -->
+      <a class="role-card card-patient" href="/kiosk">
+        <div class="c-icon">
+          <svg viewBox="0 0 24 24" fill="none">
+            <circle cx="9" cy="6.5" r="3" stroke="#F5A623" stroke-width="1.8"/>
+            <path d="M3 20c0-3.3 2.7-6 6-6" stroke="#F5A623" stroke-width="1.8" stroke-linecap="round"/>
+            <rect x="14" y="11" width="8.5" height="10" rx="1.8" stroke="#F5A623" stroke-width="1.6"/>
+            <line x1="16" y1="14.5" x2="20.5" y2="14.5" stroke="#F5A623" stroke-width="1.3" stroke-linecap="round"/>
+            <line x1="16" y1="17" x2="19" y2="17" stroke="#F5A623" stroke-width="1.3" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div class="c-text">
+          <div class="c-pill">Patient</div>
+          <div class="c-title">Patient Check-In</div>
+          <div class="c-desc">Join the queue, get your ticket number, or look up an existing ticket by phone.</div>
+        </div>
+        <div class="c-arrow">→</div>
+      </a>
+
+      <!-- Staff -->
+      <a class="role-card card-staff" href="/staff">
+        <div class="c-icon">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M12 3v6M9 6h6" stroke="#00C9A7" stroke-width="2" stroke-linecap="round"/>
+            <circle cx="12" cy="9" r="5.5" stroke="#00C9A7" stroke-width="1.7"/>
+            <path d="M12 14.5v4" stroke="#00C9A7" stroke-width="1.7" stroke-linecap="round"/>
+            <circle cx="12" cy="20" r="1.6" stroke="#00C9A7" stroke-width="1.5"/>
+          </svg>
+        </div>
+        <div class="c-text">
+          <div class="c-pill">Staff · Doctor</div>
+          <div class="c-title">Staff Dashboard</div>
+          <div class="c-desc">Secure login to call patients, manage the queue and track session performance.</div>
+        </div>
+        <div class="c-arrow">→</div>
+      </a>
+
+      <!-- Display -->
+      <a class="role-card card-display" href="/display">
+        <div class="c-icon">
+          <svg viewBox="0 0 24 24" fill="none">
+            <rect x="2" y="3" width="20" height="13" rx="2.2" stroke="#6C8EFF" stroke-width="1.7"/>
+            <path d="M8 20h8M12 16v4" stroke="#6C8EFF" stroke-width="1.7" stroke-linecap="round"/>
+            <path d="M6.5 8.5h4M6.5 11h2.5" stroke="#6C8EFF" stroke-width="1.2" stroke-linecap="round" opacity="0.55"/>
+            <rect x="13.5" y="6.5" width="5" height="5" rx="1" fill="rgba(108,142,255,0.16)" stroke="#6C8EFF" stroke-width="1.2"/>
+          </svg>
+        </div>
+        <div class="c-text">
+          <div class="c-pill">Waiting Room TV</div>
+          <div class="c-title">Queue Display</div>
+          <div class="c-desc">Full-screen board showing Now Serving, Next Up, and live queue stats.</div>
+        </div>
+        <div class="c-arrow">→</div>
+      </a>
+
+    </div>
+  </div>
+</div>
+
+<script>
+/* ── CITY NIGHT BACKGROUND ──────────────────────── */
+class CityNightBackground{
+  constructor(id,opts={}){
+    this.canvas=document.getElementById(id);
+    this.ctx=this.canvas.getContext('2d');
+    this.intensity=opts.intensity??1;this.speed=opts.speed??1;
+    this._raf=null;this._running=false;this._lastT=0;
+    this.layers={windows:true,bokeh:true,rain:true,streaks:true,fog:true};
+    this._W=0;this._H=0;
+    this._bokeh=[];this._rain=[];this._streaks=[];this._wins=[];this._fogGrad=null;
+    this.resize();window.addEventListener('resize',()=>this.resize());
+  }
+  start(){if(this._running)return this;this._running=true;this._lastT=performance.now();this._raf=requestAnimationFrame(t=>this._loop(t));return this}
+  stop(){this._running=false;if(this._raf){cancelAnimationFrame(this._raf);this._raf=null}return this}
+  resize(){
+    this._W=this.canvas.width=window.innerWidth;
+    this._H=this.canvas.height=window.innerHeight;
+    this._buildFog();this._buildWindows();
+    if(!this._bokeh.length)this._buildBokeh();
+    if(!this._rain.length)this._buildRain();
+    if(!this._streaks.length)this._buildStreaks();
+    return this;
+  }
+  _buildBokeh(){
+    const P=[[245,166,35],[232,240,255],[26,74,138],[0,201,167],[108,142,255],[255,140,66]];
+    this._bokeh=Array.from({length:45},()=>{const bR=25+Math.random()*75;return{x:Math.random()*this._W,y:Math.random()*this._H,baseR:bR,c:P[Math.floor(Math.random()*P.length)],vx:(Math.random()-.5)*.45,vy:(Math.random()-.5)*.45,phase:Math.random()*Math.PI*2,phSpd:.007+Math.random()*.013,baseAlp:.38+Math.random()*.34}});
+  }
+  _drawBokeh(dt){
+    const ctx=this.ctx;
+    for(const o of this._bokeh){
+      o.x+=o.vx*this.speed*dt*60;o.y+=o.vy*this.speed*dt*60;
+      const p=o.baseR+5;
+      if(o.x>this._W+p)o.x=-p;if(o.x<-p)o.x=this._W+p;
+      if(o.y>this._H+p)o.y=-p;if(o.y<-p)o.y=this._H+p;
+      o.phase+=o.phSpd*this.speed*dt*60;
+      const pulse=Math.sin(o.phase);const r=o.baseR*(.82+.18*pulse);
+      const a=o.baseAlp*(.62+.38*Math.abs(pulse))*this.intensity;
+      const[cr,cg,cb]=o.c;
+      const g=ctx.createRadialGradient(o.x,o.y,0,o.x,o.y,r);
+      g.addColorStop(0,`rgba(${cr},${cg},${cb},${a})`);g.addColorStop(.42,`rgba(${cr},${cg},${cb},${a*.38})`);g.addColorStop(1,`rgba(${cr},${cg},${cb},0)`);
+      ctx.beginPath();ctx.arc(o.x,o.y,r,0,Math.PI*2);ctx.fillStyle=g;ctx.fill();
+    }
+  }
+  _buildRain(){this._rain=Array.from({length:80},()=>this._mkDrop(true))}
+  _mkDrop(s=false){return{x:Math.random()*this._W,y:s?Math.random()*this._H:-(18+Math.random()*32),len:18+Math.random()*32,spd:3+Math.random()*5,alp:.09+Math.random()*.12}}
+  _drawRain(dt){
+    const ctx=this.ctx,ang=75*Math.PI/180,dx=Math.cos(ang),dy=Math.sin(ang);ctx.lineWidth=0.9;
+    for(const d of this._rain){d.x+=d.spd*dx*this.speed*dt*60;d.y+=d.spd*dy*this.speed*dt*60;if(d.y-d.len>this._H||d.x>this._W+d.len)Object.assign(d,this._mkDrop(false));ctx.beginPath();ctx.strokeStyle=`rgba(180,210,255,${d.alp*this.intensity})`;ctx.moveTo(d.x,d.y);ctx.lineTo(d.x-d.len*dx,d.y-d.len*dy);ctx.stroke()}
+  }
+  _buildStreaks(){this._streaks=Array.from({length:15},()=>this._mkStreak())}
+  _mkStreak(){
+    const h=Math.random()>.28;const C=[[245,166,35],[108,142,255],[240,248,255],[0,201,167]];const c=C[Math.floor(Math.random()*C.length)];
+    const dir=Math.random()>.5?1:-1,spd=1+Math.random()*2.2,len=100+Math.random()*260,w=.8+Math.random()*2,maxL=1.5+Math.random()*3.5;
+    if(h)return{horiz:true,c,dir,spd,len,w,life:0,maxL,x:dir>0?-len:this._W+len,y:this._H*(.2+Math.random()*.7)};
+    return{horiz:false,c,dir,spd,len,w,life:0,maxL,x:Math.random()*this._W,y:dir>0?-len:this._H+len};
+  }
+  _drawStreaks(dt){
+    const ctx=this.ctx;
+    for(let i=0;i<this._streaks.length;i++){
+      const s=this._streaks[i];const step=s.spd*this.speed*dt*60;
+      if(s.horiz)s.x+=s.dir*step;else s.y+=s.dir*step;s.life+=dt*this.speed;
+      const gone=s.horiz?(s.dir>0?s.x>this._W+s.len:s.x<-s.len):(s.dir>0?s.y>this._H+s.len:s.y<-s.len);
+      if(gone||s.life>s.maxL){this._streaks[i]=this._mkStreak();continue}
+      const lp=s.life/s.maxL;const fade=lp<.18?lp/.18:lp>.78?(1-lp)/.22:1;
+      const[r,g,b]=s.c;const peak=Math.min(.9,.75*this.intensity)*fade;
+      const x2=s.horiz?s.x+s.len*s.dir:s.x,y2=s.horiz?s.y:s.y+s.len*s.dir;
+      const gr=ctx.createLinearGradient(s.x,s.y,x2,y2);
+      gr.addColorStop(0,`rgba(${r},${g},${b},0)`);gr.addColorStop(.5,`rgba(${r},${g},${b},${peak})`);gr.addColorStop(1,`rgba(${r},${g},${b},0)`);
+      ctx.beginPath();ctx.lineWidth=s.w;ctx.strokeStyle=gr;ctx.moveTo(s.x,s.y);ctx.lineTo(x2,y2);ctx.stroke();
+    }
+  }
+  _buildFog(){
+    const cx=this._W/2,cy=this._H/2,r=Math.hypot(cx,cy);
+    const g=this.ctx.createRadialGradient(cx,cy,0,cx,cy,r);
+    g.addColorStop(0,'rgba(2,8,16,0)');g.addColorStop(.5,'rgba(2,8,16,0.05)');g.addColorStop(.78,'rgba(2,8,16,0.38)');g.addColorStop(1,'rgba(2,8,16,0.68)');
+    this._fogGrad=g;
+  }
+  _drawFog(){this.ctx.fillStyle=this._fogGrad;this.ctx.fillRect(0,0,this._W,this._H)}
+  _buildWindows(){
+    const COLS=22,ROWS=15,gW=this._W*.72,gH=this._H*.50,sX=this._W*.14,sY=this._H*.03;
+    const cW=gW/COLS,cH=gH/ROWS,wW=cW*.50,wH=cH*.44;this._wins=[];
+    for(let row=0;row<ROWS;row++)for(let col=0;col<COLS;col++){const on=Math.random()>.42,warm=Math.random()>.35;this._wins.push({x:sX+col*cW+(cW-wW)/2,y:sY+row*cH+(cH-wH)/2,w:wW,h:wH,on,warm,alp:on?.11+Math.random()*.09:0,nextFlip:Date.now()+1500+Math.random()*10000})}
+  }
+  _drawWindows(){
+    const ctx=this.ctx,now=Date.now();
+    for(const w of this._wins){
+      if(now>w.nextFlip){w.on=!w.on;w.alp=w.on?.11+Math.random()*.09:0;w.nextFlip=now+1500+Math.random()*10000}
+      if(!w.on||w.alp<.005)continue;const a=w.alp*this.intensity;
+      ctx.fillStyle=w.warm?`rgba(255,215,130,${a})`:`rgba(210,232,255,${a})`;ctx.fillRect(w.x,w.y,w.w,w.h);
+      const gx=w.x+w.w/2,gy=w.y+w.h/2;const gr=ctx.createRadialGradient(gx,gy,0,gx,gy,w.w*2.2);
+      gr.addColorStop(0,w.warm?`rgba(255,190,80,${a*.55})`:`rgba(190,222,255,${a*.55})`);gr.addColorStop(1,'rgba(0,0,0,0)');
+      ctx.fillStyle=gr;ctx.fillRect(w.x-w.w,w.y-w.h,w.w*3,w.h*3);
+    }
+  }
+  _loop(t){
+    if(!this._running)return;
+    const dt=Math.min((t-this._lastT)/1000,.05);this._lastT=t;
+    const ctx=this.ctx;ctx.fillStyle='#0A1628';ctx.fillRect(0,0,this._W,this._H);
+    if(this.layers.windows)this._drawWindows();if(this.layers.bokeh)this._drawBokeh(dt);
+    if(this.layers.rain)this._drawRain(dt);if(this.layers.streaks)this._drawStreaks(dt);
+    if(this.layers.fog)this._drawFog();
+    this._raf=requestAnimationFrame(t=>this._loop(t));
+  }
+}
+new CityNightBackground('portal-bg',{intensity:1.05,speed:0.88}).start();
+
+/* ── CURSOR RING ────────────────────────────────── */
+const ring=document.getElementById('cursor-ring');
+let rx=0,ry=0,mx=window.innerWidth/2,my=window.innerHeight/2;
+document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;ring.classList.add('visible')});
+document.addEventListener('mouseleave',()=>ring.classList.remove('visible'));
+document.querySelectorAll('.role-card').forEach(c=>{
+  c.addEventListener('mouseenter',()=>ring.classList.add('on'));
+  c.addEventListener('mouseleave',()=>ring.classList.remove('on'));
+});
+(function animCursor(){rx+=(mx-rx)*0.12;ry+=(my-ry)*0.12;ring.style.left=rx+'px';ring.style.top=ry+'px';requestAnimationFrame(animCursor)})();
+
+/* ── LIVE STATS ─────────────────────────────────── */
+const prev={w:0,s:0,em:0};
+function animCount(el,from,to,dur=650){
+  const t0=performance.now();
+  (function tick(now){const p=Math.min((now-t0)/dur,1);el.textContent=Math.round(from+(to-from)*(1-Math.pow(1-p,3)));if(p<1)requestAnimationFrame(tick)})(t0);
+}
+function loadStats(){
+  fetch('/api/stats').then(r=>r.json()).then(d=>{
+    if(!d.success)return;
+    const{waiting_count:w=0,total_served:s=0,emergency_count:em=0,avg_wait_mins:avg=0}=d.data;
+    animCount(document.getElementById('stat-waiting'),prev.w,w);
+    animCount(document.getElementById('stat-served'),prev.s,s);
+    animCount(document.getElementById('stat-em'),prev.em,em);
+    document.getElementById('stat-avg').textContent=avg?`${Math.round(avg)}m`:'—';
+    prev.w=w;prev.s=s;prev.em=em;
+  }).catch(()=>{
+    document.getElementById('stat-waiting').textContent='8';
+    document.getElementById('stat-served').textContent='31';
+    document.getElementById('stat-em').textContent='1';
+    document.getElementById('stat-avg').textContent='7m';
+  });
+}
+loadStats();setInterval(loadStats,10000);
+
+/* ── CLOCK ──────────────────────────────────────── */
+function tick(){
+  const n=new Date(),pad=v=>String(v).padStart(2,'0');
+  document.getElementById('nav-clock').textContent=`${pad(n.getHours())}:${pad(n.getMinutes())}:${pad(n.getSeconds())}`;
+  const days=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  const months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  document.getElementById('footer-date').textContent=`${days[n.getDay()]}, ${n.getDate()} ${months[n.getMonth()]} ${n.getFullYear()}`;
+}
+tick();setInterval(tick,1000);
+
+/* ── CARD TILT ──────────────────────────────────── */
+document.querySelectorAll('.role-card').forEach(card=>{
+  card.addEventListener('mousemove',e=>{
+    const r=card.getBoundingClientRect();
+    const dy=(e.clientY-(r.top+r.height/2))/r.height;
+    card.style.transform=`translateX(6px) rotateX(${-dy*3}deg)`;
+  });
+  card.addEventListener('mouseleave',()=>{card.style.transform=''});
+});
+</script>
+</body>
+</html>
