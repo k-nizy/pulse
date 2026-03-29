@@ -90,7 +90,7 @@ def init_db():
     db = sqlite3.connect(DB_PATH)
     db.row_factory = sqlite3.Row
 
-    with open(SCHEMA_PATH, "r") as f:
+    with open(SCHEMA_PATH, "r", encoding="utf-8") as f:
         schema = f.read()
 
     # Execute schema (skip placeholder INSERT — we handle it below)
@@ -140,7 +140,7 @@ def init_db():
         )
     db.commit()
     db.close()
-    print("[PulseFlow] Database ready →", DB_PATH)
+    print("[PulseFlow] Database ready ->", os.path.basename(DB_PATH))
 
 
 # ═══════════════════════════════════════════
@@ -1165,6 +1165,10 @@ def _elapsed_mins(dt_str: str) -> int:
 # ENTRY POINT
 # ═══════════════════════════════════════════
 
+# WSGI (PythonAnywhere, gunicorn, etc.) imports this module without running __main__ —
+# ensure DB exists on load, not only when using `python app.py`.
+init_db()
+
 if __name__ == "__main__":
     print("""
 ╔══════════════════════════════════════╗
@@ -1181,8 +1185,6 @@ if __name__ == "__main__":
 ║  Doctor: doctor / pulse123           ║
 ╚══════════════════════════════════════╝
     """)
-
-    init_db()
 
     # Start background monitor thread
     monitor = threading.Thread(target=_background_monitor, daemon=True)
